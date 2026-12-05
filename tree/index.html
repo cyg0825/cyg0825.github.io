@@ -1210,11 +1210,16 @@ let video=$('#video'), lmc=$('#lm'), lg=lmc.getContext('2d');
 let lastVT=-1, gest={k:'',n:0}, pinchOn=false, palmX=null;
 const gTag=$('#gTag');
 const MODEL_LOCAL='./hand_landmarker.task';
+// 模型走 jsdelivr 的 npm 镜像（实测约 1MB/s，且带 CORS），本地与 Google 仅作回退
+const MODEL_CDN='https://gcore.jsdelivr.net/npm/ptmaker-vision-models@1.1.0/hand_landmarker.task';
+const MODEL_CDN2='https://testingcf.jsdelivr.net/npm/ptmaker-vision-models@1.1.0/hand_landmarker.task';
+const MODEL_UNPKG='https://unpkg.com/ptmaker-vision-models@1.1.0/hand_landmarker.task';
 const MODEL_BASE='https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/';
 const MODEL_REMOTE=MODEL_BASE+'hand_landmarker.task';
 // 国内访问 cdn.jsdelivr.net 常被 TLS 阻断，优先用实测可达的镜像
 const VISION_CDNS=[
   'https://unpkg.com/@mediapipe/tasks-vision@0.10.14',
+  'https://gcore.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14',
   'https://fastly.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14'
 ];
 function handStatus(t){ if(gTag&&gTag.textContent!==t) gTag.textContent=t; }
@@ -1230,9 +1235,11 @@ async function loadVision(){
   throw lastErr;
 }
 async function createLandmarker(V,fsr){
-  // GPU 在部分集显/浏览器上会创建失败，逐级回退到 CPU；本地模型缺失时再试远程模型
+  // GPU 在部分集显/Safari 上会长时间挂起，统一用 CPU；模型按 CDN 速度依次回退
   const CFGS=[
-    {modelAssetPath:MODEL_LOCAL,delegate:'GPU'},
+    {modelAssetPath:MODEL_CDN,delegate:'CPU'},
+    {modelAssetPath:MODEL_CDN2,delegate:'CPU'},
+    {modelAssetPath:MODEL_UNPKG,delegate:'CPU'},
     {modelAssetPath:MODEL_LOCAL,delegate:'CPU'},
     {modelAssetPath:MODEL_REMOTE,delegate:'CPU'}
   ];
