@@ -1,0 +1,416 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><style>html.site-loading-active,html.site-loading-active body{overflow:hidden!important}#site-loading{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:#eaf4fc;color:#2b4a63;animation:sl-failsafe .6s ease 12s forwards}#site-loading.is-hidden{opacity:0;visibility:hidden;pointer-events:none}@keyframes sl-failsafe{to{opacity:0;visibility:hidden;pointer-events:none}}</style><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>Vue 常用基础 | 学海拾茜</title><meta name="author" content="61飞兔"><meta name="copyright" content="61飞兔"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="面向 Vue 3 + JavaScript + script setup，目标是看懂常见页面组件在做什么。不要求会写，也不涉及 TypeScript、构建工具和状态管理库。 目录 HTML 标签与 CSS 样式 JavaScript 变量、对象、数组、函数 单文件组件（.vue） 模板插值 &#123;&#123; &#125;&#125; ref：会变化的数据 事件 @click v-model">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Vue 常用基础">
+<meta property="og:url" content="https://cyg0825.github.io/2026/12/08/Vue%E5%B8%B8%E7%94%A8%E5%9F%BA%E7%A1%80/index.html">
+<meta property="og:site_name" content="学海拾茜">
+<meta property="og:description" content="面向 Vue 3 + JavaScript + script setup，目标是看懂常见页面组件在做什么。不要求会写，也不涉及 TypeScript、构建工具和状态管理库。 目录 HTML 标签与 CSS 样式 JavaScript 变量、对象、数组、函数 单文件组件（.vue） 模板插值 &#123;&#123; &#125;&#125; ref：会变化的数据 事件 @click v-model">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://cyg0825.github.io/img/cat.png">
+<meta property="article:published_time" content="2026-12-08T01:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-08T01:00:00.000Z">
+<meta property="article:author" content="61飞兔">
+<meta property="article:tag" content="Vue">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://cyg0825.github.io/img/cat.png"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Vue 常用基础",
+  "url": "https://cyg0825.github.io/2026/12/08/Vue%E5%B8%B8%E7%94%A8%E5%9F%BA%E7%A1%80/",
+  "image": "https://cyg0825.github.io/img/cat.png",
+  "datePublished": "2026-12-08T01:00:00.000Z",
+  "dateModified": "2026-12-08T01:00:00.000Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "61飞兔",
+      "url": "https://cyg0825.github.io"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/333.png"><link rel="canonical" href="https://cyg0825.github.io/2026/12/08/Vue%E5%B8%B8%E7%94%A8%E5%9F%BA%E7%A1%80/index.html"><link rel="preconnect" href="https://cdn.staticfile.org"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css"><link rel="stylesheet" href="/css/fontawesome/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        if (!ttl) return
+        const expiry = Date.now() + ttl * 86400000
+        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return undefined
+        const { value, expiry } = JSON.parse(itemStr)
+        if (Date.now() > expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return value
+      }
+    }
+
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
+        script.onload = script.onreadystatechange = () => {
+          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
+        }
+        script.onerror = reject
+        document.head.appendChild(script)
+      }),
+      getCSS: (url, id) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onload = link.onreadystatechange = () => {
+          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
+        }
+        link.onerror = reject
+        document.head.appendChild(link)
+      }),
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/search.xml","preload":false,"top_n_per_article":1,"unescape":false,"pagination":{"enable":false,"hitsPerPage":8},"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '天',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.staticfile.org/egjs-infinitegrid/4.12.0/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: true,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: 'Vue 常用基础',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><style>
+/* 手机端复用右侧收起按钮，整块侧栏（个人信息等卡片）可收起 */
+@media (max-width: 900px) {
+  #rightside #hide-aside-btn { display: block !important; }
+  html.hide-aside .layout > #aside-content { display: none; }
+  /* 个人信息卡折叠进抽屉，页面里不再单独占一块 */
+  #aside-content > .card-info { display: none; }
+}
+#sidebar-menus .sidebar-author-name { margin: 6px 0 0; font-size: 1.3em; font-weight: 700; text-align: center; }
+#sidebar-menus .sidebar-follow { display: block; margin: 14px 20px 0; padding: 9px 0; border-radius: 8px; background: var(--btn-bg); color: var(--btn-color); text-align: center; }
+#sidebar-menus .sidebar-follow i { margin-right: 6px; }
+/* 沿用线上站点：页脚透明，让背景色直接透出 */
+#footer { background: transparent !important; }
+#footer::before { background: transparent !important; }
+[data-theme="dark"] #footer::before { background: transparent !important; }
+/* 头图蒙版改成毛玻璃：轻微模糊 + 极淡压色，做出朦胧感但不挡画面 */
+#page-header:not(.not-top-img)::before {
+  background: linear-gradient(180deg, rgba(238,242,252,.16), rgba(214,222,242,.07) 55%, rgba(196,206,232,.20)) !important;
+  -webkit-backdrop-filter: blur(6px) brightness(.94) saturate(1.02);
+  backdrop-filter: blur(6px) brightness(.94) saturate(1.02);
+}
+[data-theme="dark"] #page-header:not(.not-top-img)::before {
+  background: linear-gradient(180deg, rgba(16,18,26,.20), rgba(16,18,26,.09) 55%, rgba(8,10,16,.26)) !important;
+  -webkit-backdrop-filter: blur(6px) brightness(.88);
+  backdrop-filter: blur(6px) brightness(.88);
+}
+/* 播放器遇到不可播曲目的自动跳过提示不显示 */
+.aplayer .aplayer-notice { display: none !important; }
+/* 主题只写了旧版高亮类名，补上 highlight.js 11 的这批 token，配色沿用主题的 light 色板 */
+#article-container figure.highlight pre .selector-tag,
+#article-container figure.highlight pre .selector-class,
+#article-container figure.highlight pre .selector-id,
+#article-container figure.highlight pre .selector-pseudo,
+#article-container figure.highlight pre .selector-attr,
+#article-container figure.highlight pre .property { color: #e53935; }
+#article-container figure.highlight pre .function_ { color: #6182b8; }
+#article-container figure.highlight pre .class_ { color: #ffb62c; }
+#article-container figure.highlight pre .constant_ { color: #f76d47; }
+#article-container figure.highlight pre .type { color: #6182b8; }
+#article-container figure.highlight pre .invoke__,
+#article-container figure.highlight pre .subst { color: #f76d47; }
+#article-container figure.highlight pre .language_,
+#article-container figure.highlight pre .bullet { color: #7c4dff; }
+/* 菜单图标位是原样落到 <i class="fa-fw …"> 的类名；不用 fontawesome 时把它变成一张图，
+   宽度沿用 .fa-fw 的 1.25em 以对齐同级菜单项，只补上空白 <i> 需要的高度和基线 */
+i.fa-fw.img-notelume {
+  background: url(/img/notelume.png) center / contain no-repeat;
+  height: 1em; display: inline-block; vertical-align: -.15em;
+}
+i.fa-fw.img-tcm {
+  background: url(/img/tcm-yinyang.png) center / contain no-repeat;
+  height: 1em; display: inline-block; vertical-align: -.15em;
+}
+/* 太极的黑半边在深色导航（#121212）上会一起沉掉，只剩白色半边；
+   drop-shadow 跟的是图片自身的 alpha 轮廓，补一圈细白边把整个圆找回来 */
+html[data-theme='dark'] i.fa-fw.img-tcm {
+  filter: drop-shadow(0 0 .5px rgba(255, 255, 255, .85)) drop-shadow(0 0 .5px rgba(255, 255, 255, .85));
+}
+</style><meta name="generator" content="Hexo 8.1.2"><link rel="stylesheet" href="/css/site-loading.css"></head><body><div id="site-loading" role="status" aria-live="polite" aria-label="页面加载中">
+<div class="sl-ring" aria-hidden="true"></div>
+<div class="sl-title">正在加载，请稍候…</div>
+<div class="sl-track" aria-hidden="true"><div class="sl-bar"></div></div>
+<div class="sl-pct">0%</div>
+<div class="sl-sub">页面与图片准备中</div>
+</div>
+<script src="/js/site-loading.js"></script><div class="bg-animation" id="web_bg" style="background-color: #bbdefb;"></div><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/img/cat.png" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">71</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">34</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">27</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><span class="site-page group"><i class="fa-fw fas fa-code"></i><span> 项目</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/categories/%E5%AD%A6%E7%94%9F%E9%80%89%E8%AF%BE%E7%B3%BB%E7%BB%9F/"><i class="fa-fw fas fa-book"></i><span> 学生选课系统</span></a></li><li><a class="site-page child" target="_blank" rel="noopener" href="https://hackersnail.github.io/NoteLume/"><i class="fa-fw img-notelume"></i><span> NoteLume</span></a></li><li><a class="site-page child" href="/birthday/"><i class="fa-fw fas fa-heart"></i><span> 祝福</span></a></li><li><a class="site-page child" href="/link/"><i class="fa-fw fas fa-puzzle-piece"></i><span> 小游戏</span></a></li><li><a class="site-page child" href="/tree/"><i class="fa-fw fas fa-tree"></i><span> 圣诞树</span></a></li><li><a class="site-page child" target="_blank" rel="noopener" href="https://tcm.61lyf.top/#/"><i class="fa-fw img-tcm"></i><span> 中医知识库</span></a></li></ul></div><div class="menus_item"><span class="site-page group"><i class="fa-fw fas fa-file-alt"></i><span> 文章</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 时间轴</span></a></li><li><a class="site-page child" href="/categories/"><i class="fa-fw fas fa-folder"></i><span> 分类</span></a></li><li><a class="site-page child" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></li><li><a class="site-page child" href="/tags/%E8%AF%B4%E8%AF%B4/"><i class="fa-fw fas fa-comment-dots"></i><span> 说说</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-user-circle"></i><span> 关于</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="not-top-img fixed" id="page-header"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><img class="site-icon" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/img/333.png" alt="Logo"><span class="site-name">学海拾茜</span></a><a class="nav-page-title" href="/"><span class="site-name">Vue 常用基础</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><span class="site-page group"><i class="fa-fw fas fa-code"></i><span> 项目</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/categories/%E5%AD%A6%E7%94%9F%E9%80%89%E8%AF%BE%E7%B3%BB%E7%BB%9F/"><i class="fa-fw fas fa-book"></i><span> 学生选课系统</span></a></li><li><a class="site-page child" target="_blank" rel="noopener" href="https://hackersnail.github.io/NoteLume/"><i class="fa-fw img-notelume"></i><span> NoteLume</span></a></li><li><a class="site-page child" href="/birthday/"><i class="fa-fw fas fa-heart"></i><span> 祝福</span></a></li><li><a class="site-page child" href="/link/"><i class="fa-fw fas fa-puzzle-piece"></i><span> 小游戏</span></a></li><li><a class="site-page child" href="/tree/"><i class="fa-fw fas fa-tree"></i><span> 圣诞树</span></a></li><li><a class="site-page child" target="_blank" rel="noopener" href="https://tcm.61lyf.top/#/"><i class="fa-fw img-tcm"></i><span> 中医知识库</span></a></li></ul></div><div class="menus_item"><span class="site-page group"><i class="fa-fw fas fa-file-alt"></i><span> 文章</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 时间轴</span></a></li><li><a class="site-page child" href="/categories/"><i class="fa-fw fas fa-folder"></i><span> 分类</span></a></li><li><a class="site-page child" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></li><li><a class="site-page child" href="/tags/%E8%AF%B4%E8%AF%B4/"><i class="fa-fw fas fa-comment-dots"></i><span> 说说</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-user-circle"></i><span> 关于</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav></header><main class="layout" id="content-inner"><div id="post"><div id="post-info"><h1 class="post-title">Vue 常用基础</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-12-08T01:00:00.000Z" title="发表于 2026-12-08 09:00:00">2026-12-08</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-12-08T01:00:00.000Z" title="更新于 2026-12-08 09:00:00">2026-12-08</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/%E5%AD%A6%E4%B9%A0/">学习</a><i class="fas fa-angle-right post-meta-separator"></i><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/%E5%AD%A6%E4%B9%A0/%E5%89%8D%E7%AB%AF/">前端</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div><article class="container post-content" id="article-container"><p>面向 Vue 3 + JavaScript + <code>script setup</code>，目标是看懂常见页面组件在做什么。不要求会写，也不涉及 TypeScript、构建工具和状态管理库。</p>
+<h2 id="目录"><a href="#目录" class="headerlink" title="目录"></a>目录</h2><ol>
+<li>HTML 标签与 CSS 样式</li>
+<li>JavaScript 变量、对象、数组、函数</li>
+<li>单文件组件（.vue）</li>
+<li>模板插值 <code>&#123;&#123; &#125;&#125;</code></li>
+<li>ref：会变化的数据</li>
+<li>事件 <code>@click</code></li>
+<li><code>v-model</code>：输入框双向绑定</li>
+<li><code>v-if</code>：条件显示</li>
+<li><code>v-for</code>：列表渲染</li>
+<li><code>computed</code>：计算属性</li>
+<li><code>props</code>：父组件传数据给子组件</li>
+<li><code>emit</code>：子组件通知父组件</li>
+</ol>
+<hr>
+<h2 id="1-HTML-标签与-CSS-样式"><a href="#1-HTML-标签与-CSS-样式" class="headerlink" title="1. HTML 标签与 CSS 样式"></a>1. HTML 标签与 CSS 样式</h2><h3 id="它是什么、有什么用"><a href="#它是什么、有什么用" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>HTML 标签描述页面里有什么：<code>&lt;p&gt;</code> 是一段文字，<code>&lt;button&gt;</code> 是按钮，<code>&lt;div&gt;</code> 像一个装内容的盒子。CSS 样式决定长什么样，比如颜色、大小。</p>
+<h3 id="最小示例"><a href="#最小示例" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight html"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="tag">&lt;<span class="name">p</span> <span class="attr">class</span>=<span class="string">&quot;title&quot;</span>&gt;</span>商品列表<span class="tag">&lt;/<span class="name">p</span>&gt;</span></span><br><span class="line"><span class="tag">&lt;<span class="name">button</span>&gt;</span>查询<span class="tag">&lt;/<span class="name">button</span>&gt;</span></span><br></pre></td></tr></table></figure>
+
+<figure class="highlight css"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="selector-class">.title</span> &#123; <span class="attribute">color</span>: red; &#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码"><a href="#读懂这段代码" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>class=&quot;title&quot;</code> 给标签起个类名，CSS 用 <code>.title</code> 找到它并改成红色。看到一堆 <code>&lt;div&gt;</code>，先当成一层层装内容的盒子。</p>
+<h2 id="2-JavaScript-变量、对象、数组、函数"><a href="#2-JavaScript-变量、对象、数组、函数" class="headerlink" title="2. JavaScript 变量、对象、数组、函数"></a>2. JavaScript 变量、对象、数组、函数</h2><h3 id="它是什么、有什么用-1"><a href="#它是什么、有什么用-1" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>JS 里 <code>const</code> &#x2F; <code>let</code> 用来存值（变量）；对象 <code>&#123;&#125;</code> 存有名字的字段（如商品名、价格）；数组 <code>[]</code> 存一串值；函数是一段起了名字、能反复调用的代码。</p>
+<h3 id="最小示例-1"><a href="#最小示例-1" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">const</span> product = &#123; <span class="attr">name</span>: <span class="string">&quot;键盘&quot;</span>, <span class="attr">price</span>: <span class="number">99</span> &#125;;</span><br><span class="line"><span class="keyword">const</span> items = [product, &#123; <span class="attr">name</span>: <span class="string">&quot;鼠标&quot;</span>, <span class="attr">price</span>: <span class="number">59</span> &#125;];</span><br><span class="line"><span class="keyword">function</span> <span class="title function_">show</span>(<span class="params">p</span>) &#123; <span class="keyword">return</span> p.<span class="property">name</span> + <span class="string">&quot; &quot;</span> + p.<span class="property">price</span>; &#125;</span><br><span class="line"><span class="variable language_">console</span>.<span class="title function_">log</span>(<span class="title function_">show</span>(product));</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-1"><a href="#读懂这段代码-1" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>product.name</code> 取对象字段，<code>items[0]</code> 取数组第一项，<code>show(product)</code> 调用函数，打印 <code>键盘 99</code>。<code>const</code> 表示这个变量之后不再重新赋值。</p>
+<h2 id="3-单文件组件（-vue）"><a href="#3-单文件组件（-vue）" class="headerlink" title="3. 单文件组件（.vue）"></a>3. 单文件组件（.vue）</h2><h3 id="它是什么、有什么用-2"><a href="#它是什么、有什么用-2" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>Vue 页面通常写在一个 <code>.vue</code> 文件里，分成三块：<code>template</code> 写页面结构，<code>script setup</code> 写数据和逻辑，<code>style</code> 写样式。这叫单文件组件（SFC）。</p>
+<h3 id="最小示例-2"><a href="#最小示例-2" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">&lt;template&gt;</span><br><span class="line">  &lt;p&gt;&#123;&#123; name &#125;&#125;&lt;/p&gt;</span><br><span class="line">&lt;/template&gt;</span><br><span class="line">&lt;script setup&gt;</span><br><span class="line">const name = &quot;小明&quot;;</span><br><span class="line">&lt;/script&gt;</span><br><span class="line">&lt;style scoped&gt;</span><br><span class="line">p &#123; color: red; &#125;</span><br><span class="line">&lt;/style&gt;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-2"><a href="#读懂这段代码-2" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>三块各管一摊；<code>&#123;&#123; name &#125;&#125;</code> 会把 script 里的 <code>name</code> 显示到页面上（第 4 点细讲）。<code>scoped</code> 表示样式只作用于这个组件。</p>
+<h2 id="4-模板插值（双花括号）"><a href="#4-模板插值（双花括号）" class="headerlink" title="4. 模板插值（双花括号）"></a>4. 模板插值（双花括号）</h2><h3 id="它是什么、有什么用-3"><a href="#它是什么、有什么用-3" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>在模板里写 <code>&#123;&#123; 变量 &#125;&#125;</code>，Vue 会把变量的值显示在这个位置。<code>script setup</code> 里定义的变量能直接在模板里用，不用额外的步骤。</p>
+<h3 id="最小示例-3"><a href="#最小示例-3" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">&lt;script setup&gt;</span><br><span class="line">const name = &quot;小明&quot;;</span><br><span class="line">const orderNo = &quot;DA2026001&quot;;</span><br><span class="line">&lt;/script&gt;</span><br><span class="line">&lt;template&gt;</span><br><span class="line">  &lt;p&gt;客户：&#123;&#123; name &#125;&#125;，订单：&#123;&#123; orderNo &#125;&#125;&lt;/p&gt;</span><br><span class="line">&lt;/template&gt;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-3"><a href="#读懂这段代码-3" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>页面显示 <code>客户：小明，订单：DA2026001</code>。<code>&#123;&#123; &#125;&#125;</code> 里也能写简单算式，比如 <code>&#123;&#123; price * 2 &#125;&#125;</code>。</p>
+<h2 id="5-ref：会变化的数据"><a href="#5-ref：会变化的数据" class="headerlink" title="5. ref：会变化的数据"></a>5. ref：会变化的数据</h2><h3 id="它是什么、有什么用-4"><a href="#它是什么、有什么用-4" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p><code>ref</code> 把普通值变成”响应式”数据：值一变，用到它的页面自动更新（这就叫响应式）。在 script 里读写要加 <code>.value</code>，在模板里直接用名字。</p>
+<h3 id="最小示例-4"><a href="#最小示例-4" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">&lt;script setup&gt;</span><br><span class="line">import &#123; ref &#125; from &quot;vue&quot;;</span><br><span class="line">const count = ref(0);</span><br><span class="line">count.value++;</span><br><span class="line">&lt;/script&gt;</span><br><span class="line">&lt;template&gt;&lt;p&gt;&#123;&#123; count &#125;&#125;&lt;/p&gt;&lt;/template&gt;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-4"><a href="#读懂这段代码-4" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>count.value++</code> 把 0 改成 1，页面上的 <code>&#123;&#123; count &#125;&#125;</code> 跟着变成 1。模板里不用写 <code>.value</code>。</p>
+<h2 id="6-事件-click"><a href="#6-事件-click" class="headerlink" title="6. 事件 @click"></a>6. 事件 <code>@click</code></h2><h3 id="它是什么、有什么用-5"><a href="#它是什么、有什么用-5" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p><code>@click</code> 表示”点击这个标签时执行某个函数”。<code>@</code> 是 <code>v-on</code> 的简写；事件就是用户的操作，比如点击、输入。</p>
+<h3 id="最小示例-5"><a href="#最小示例-5" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">&lt;script setup&gt;</span><br><span class="line">import &#123; ref &#125; from &quot;vue&quot;;</span><br><span class="line">const msg = ref(&quot;未点击&quot;);</span><br><span class="line">function say() &#123; msg.value = &quot;已点击&quot;; &#125;</span><br><span class="line">&lt;/script&gt;</span><br><span class="line">&lt;template&gt;&lt;button @click=&quot;say&quot;&gt;&#123;&#123; msg &#125;&#125;&lt;/button&gt;&lt;/template&gt;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-5"><a href="#读懂这段代码-5" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>点按钮时调用 <code>say</code>，把 <code>msg</code> 改成”已点击”，按钮文字随之更新。<code>@click=&quot;say&quot;</code> 引号里写的是函数名。</p>
+<h2 id="7-v-model：输入框双向绑定"><a href="#7-v-model：输入框双向绑定" class="headerlink" title="7. v-model：输入框双向绑定"></a>7. <code>v-model</code>：输入框双向绑定</h2><h3 id="它是什么、有什么用-6"><a href="#它是什么、有什么用-6" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p><code>v-model</code> 把输入框的值和变量绑在一起：在框里打字，变量跟着变；变量改了，框里也跟着变，这叫双向绑定。</p>
+<h3 id="最小示例-6"><a href="#最小示例-6" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">&lt;script setup&gt;</span><br><span class="line">import &#123; ref &#125; from &quot;vue&quot;;</span><br><span class="line">const keyword = ref(&quot;&quot;);</span><br><span class="line">&lt;/script&gt;</span><br><span class="line">&lt;template&gt;</span><br><span class="line">  &lt;input v-model=&quot;keyword&quot; placeholder=&quot;输入商品名&quot;&gt;</span><br><span class="line">  &lt;p&gt;你输入的是：&#123;&#123; keyword &#125;&#125;&lt;/p&gt;</span><br><span class="line">&lt;/template&gt;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-6"><a href="#读懂这段代码-6" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>在输入框打字，<code>keyword</code> 实时更新，下面的文字同步显示。<code>placeholder</code> 是输入框里的灰色提示字。</p>
+<h2 id="8-v-if：条件显示"><a href="#8-v-if：条件显示" class="headerlink" title="8. v-if：条件显示"></a>8. <code>v-if</code>：条件显示</h2><h3 id="它是什么、有什么用-7"><a href="#它是什么、有什么用-7" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p><code>v-if</code> 根据条件决定这段 HTML 要不要出现在页面上；条件不成立就不生成。<code>v-else</code> 表示”否则显示这段”。</p>
+<h3 id="最小示例-7"><a href="#最小示例-7" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">&lt;script setup&gt;</span><br><span class="line">import &#123; ref &#125; from &quot;vue&quot;;</span><br><span class="line">const found = ref(true);</span><br><span class="line">&lt;/script&gt;</span><br><span class="line">&lt;template&gt;</span><br><span class="line">  &lt;p v-if=&quot;found&quot;&gt;找到商品&lt;/p&gt;</span><br><span class="line">  &lt;p v-else&gt;没有找到&lt;/p&gt;</span><br><span class="line">&lt;/template&gt;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-7"><a href="#读懂这段代码-7" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>found</code> 为 <code>true</code> 时显示”找到商品”，改成 <code>false</code> 就显示”没有找到”。<code>v-if</code> 后面写的是一个判断条件。</p>
+<h2 id="9-v-for：列表渲染"><a href="#9-v-for：列表渲染" class="headerlink" title="9. v-for：列表渲染"></a>9. <code>v-for</code>：列表渲染</h2><h3 id="它是什么、有什么用-8"><a href="#它是什么、有什么用-8" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p><code>v-for</code> 把数组里的每一项生成一份相同的 HTML，常用来显示商品列表、订单列表。写法是 <code>v-for=&quot;item in items&quot;</code>，<code>:key</code> 给每一项贴一个唯一标签。</p>
+<h3 id="最小示例-8"><a href="#最小示例-8" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">&lt;script setup&gt;</span><br><span class="line">const items = [&quot;键盘&quot;, &quot;鼠标&quot;];</span><br><span class="line">&lt;/script&gt;</span><br><span class="line">&lt;template&gt;</span><br><span class="line">  &lt;li v-for=&quot;(item, i) in items&quot; :key=&quot;i&quot;&gt;&#123;&#123; i &#125;&#125; - &#123;&#123; item &#125;&#125;&lt;/li&gt;</span><br><span class="line">&lt;/template&gt;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-8"><a href="#读懂这段代码-8" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>数组有两项，就生成两个 <code>&lt;li&gt;</code>，显示 <code>0 - 键盘</code> 和 <code>1 - 鼠标</code>。<code>i</code> 是序号，<code>:key</code> 帮助 Vue 区分每一项，先照着写即可。</p>
+<h2 id="10-computed：计算属性"><a href="#10-computed：计算属性" class="headerlink" title="10. computed：计算属性"></a>10. <code>computed</code>：计算属性</h2><h3 id="它是什么、有什么用-9"><a href="#它是什么、有什么用-9" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p><code>computed</code> 用来根据已有数据算出新数据，而且会自动跟着变。适合做拼接、求和、过滤这种”派生值”。</p>
+<h3 id="最小示例-9"><a href="#最小示例-9" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">&lt;script setup&gt;</span><br><span class="line">import &#123; ref, computed &#125; from &quot;vue&quot;;</span><br><span class="line">const price = ref(99);</span><br><span class="line">const total = computed(() =&gt; price.value * 2);</span><br><span class="line">&lt;/script&gt;</span><br><span class="line">&lt;template&gt;&lt;p&gt;总价：&#123;&#123; total &#125;&#125;&lt;/p&gt;&lt;/template&gt;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-9"><a href="#读懂这段代码-9" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>total</code> 由 <code>price</code> 算出来；<code>price</code> 一变，<code>total</code> 自动重算，页面显示 <code>总价：198</code>。模板里直接写 <code>total</code>，不写 <code>.value</code>。</p>
+<h2 id="11-props：父组件传数据给子组件"><a href="#11-props：父组件传数据给子组件" class="headerlink" title="11. props：父组件传数据给子组件"></a>11. <code>props</code>：父组件传数据给子组件</h2><h3 id="它是什么、有什么用-10"><a href="#它是什么、有什么用-10" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p><code>props</code> 是子组件接收外部数据的入口。父组件在标签上写属性，子组件用 <code>defineProps</code> 声明后，就能在模板里用这个值。</p>
+<h3 id="最小示例-10"><a href="#最小示例-10" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">&lt;!-- 父组件里 --&gt;</span><br><span class="line">&lt;Child name=&quot;键盘&quot; /&gt;</span><br><span class="line"></span><br><span class="line">&lt;!-- 子组件 Child.vue --&gt;</span><br><span class="line">&lt;script setup&gt;</span><br><span class="line">const props = defineProps(&#123; name: String &#125;);</span><br><span class="line">&lt;/script&gt;</span><br><span class="line">&lt;template&gt;&lt;p&gt;商品：&#123;&#123; props.name &#125;&#125;&lt;/p&gt;&lt;/template&gt;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-10"><a href="#读懂这段代码-10" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>父组件传 <code>name=&quot;键盘&quot;</code>，子组件显示”商品：键盘”。<code>defineProps</code> 在 <code>script setup</code> 里不用 import。</p>
+<h2 id="12-emit：子组件通知父组件"><a href="#12-emit：子组件通知父组件" class="headerlink" title="12. emit：子组件通知父组件"></a>12. <code>emit</code>：子组件通知父组件</h2><h3 id="它是什么、有什么用-11"><a href="#它是什么、有什么用-11" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p><code>emit</code> 和 props 方向相反：子组件用它向父组件”喊话”，把数据带出去。子组件用 <code>defineEmits</code> 声明事件名并触发，父组件用 <code>@事件名</code> 接住。</p>
+<h3 id="最小示例-11"><a href="#最小示例-11" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">&lt;!-- 子组件 Child.vue --&gt;</span><br><span class="line">&lt;script setup&gt;</span><br><span class="line">const emit = defineEmits([&quot;add&quot;]);</span><br><span class="line">&lt;/script&gt;</span><br><span class="line">&lt;button @click=&quot;emit(&#x27;add&#x27;, &#x27;键盘&#x27;)&quot;&gt;加入&lt;/button&gt;</span><br><span class="line"></span><br><span class="line">&lt;!-- 父组件 --&gt;</span><br><span class="line">&lt;Child @add=&quot;name =&gt; console.log(name)&quot; /&gt;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-11"><a href="#读懂这段代码-11" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>点子组件的按钮，<code>emit(&#39;add&#39;, &#39;键盘&#39;)</code> 把”键盘”传给父组件，父组件的 <code>@add</code> 收到后打印出来。事件名 <code>add</code> 两边要写一致。</p>
+<hr>
+<h2 id="速查表：这些知识在项目中通常出现在哪里"><a href="#速查表：这些知识在项目中通常出现在哪里" class="headerlink" title="速查表：这些知识在项目中通常出现在哪里"></a>速查表：这些知识在项目中通常出现在哪里</h2><table>
+<thead>
+<tr>
+<th>知识点</th>
+<th>常见位置</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>HTML 标签 &#x2F; CSS 样式</td>
+<td>所有 <code>.vue</code> 的 <code>template</code> 和 <code>style</code> 块</td>
+</tr>
+<tr>
+<td>JS 变量、对象、数组、函数</td>
+<td><code>script setup</code> 里的数据和逻辑</td>
+</tr>
+<tr>
+<td>单文件组件</td>
+<td>每个 <code>.vue</code> 页面或组件文件</td>
+</tr>
+<tr>
+<td>模板插值</td>
+<td>页面上显示文字、金额、名称的地方</td>
+</tr>
+<tr>
+<td>ref</td>
+<td>会被修改的数据：计数、开关、输入值</td>
+</tr>
+<tr>
+<td><code>@click</code></td>
+<td>按钮、链接等交互处</td>
+</tr>
+<tr>
+<td><code>v-model</code></td>
+<td>输入框、下拉框等表单控件</td>
+</tr>
+<tr>
+<td><code>v-if</code></td>
+<td>按状态显示或隐藏区块</td>
+</tr>
+<tr>
+<td><code>v-for</code></td>
+<td>商品列表、订单列表、菜单</td>
+</tr>
+<tr>
+<td><code>computed</code></td>
+<td>总价、筛选结果等由别的数据算出的值</td>
+</tr>
+<tr>
+<td><code>props</code></td>
+<td>子组件里 <code>defineProps</code>，父组件标签上的属性</td>
+</tr>
+<tr>
+<td><code>emit</code></td>
+<td>子组件里 <code>defineEmits</code>，父组件标签上的 <code>@事件</code></td>
+</tr>
+</tbody></table>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://cyg0825.github.io">61飞兔</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://cyg0825.github.io/2026/12/08/Vue%E5%B8%B8%E7%94%A8%E5%9F%BA%E7%A1%80/">https://cyg0825.github.io/2026/12/08/Vue%E5%B8%B8%E7%94%A8%E5%9F%BA%E7%A1%80/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://cyg0825.github.io" target="_blank">学海拾茜</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/Vue/">Vue</a></div><div class="post-share"><div class="social-share" data-image="/img/cat.png" data-sites="facebook,twitter,wechat,weibo,qq"></div><link rel="stylesheet" href="/assets/css/share.min.css" media="print" onload="this.media='all'"><script src="/assets/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related" href="/2026/12/08/Java%E5%B8%B8%E7%94%A8%E5%9F%BA%E7%A1%80/" title="Java 常用基础"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info"><div class="info-1"><div class="info-item-1">上一篇</div><div class="info-item-2">Java 常用基础</div></div><div class="info-2"><div class="info-item-1">用大白话讲读常见 Java 项目代码时最基础的写法。目标只是”看得懂”，不要求会背、会写完整工程。 目录 程序入口与输出 变量和常用类型 字符串 条件判断 循环 方法 数组与 List Map 类与对象 null（没有值） 异常（try &#x2F; catch） 包与 import   1. 程序入口与输出它是什么、有什么用Java 程序从 main 方法开始跑，System.out.println 把结果显示在控制台，用来看程序算出了什么。代码写在 class（类，先理解为代码的容器）的大括号里，第 9 点细讲。 最小示例12345public class Main &#123;    public static void main(String[] args) &#123;        System.out.println(&quot;订单已付款&quot;);    &#125;&#125;  读懂这段代码public static void main(String[] args) 是固定的入口写法，先照着写，不用深究每个词。程序启动后会打印一行”订单已付款”。 2. ...</div></div></div></a><a class="pagination-related" href="/2026/11/06/07-%E7%82%B9%E5%87%BB%E8%AE%A1%E5%88%86%E4%B8%8E%E5%AD%98%E6%A1%A3/" title="07-点击计分与存档"><img class="cover" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/img/link/lk-06-win.png" onerror="onerror=null;src='/img/404.jpg'" alt="cover of next post"><div class="info text-right"><div class="info-1"><div class="info-item-1">下一篇</div><div class="info-item-2">07-点击计分与存档</div></div><div class="info-2"><div class="info-item-1">一次点击背后的状态机、计时与连击计分、写在本地的三份存档、三个游戏各自的胜负结算与背景音乐。</div></div></div></a></nav></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/img/cat.png" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">61飞兔</div><div class="author-info-description"></div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">71</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">34</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">27</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/cyg0825"><i class="fab fa-github"></i><span>关注我</span></a></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%9B%AE%E5%BD%95"><span class="toc-number">1.</span> <span class="toc-text">目录</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#1-HTML-%E6%A0%87%E7%AD%BE%E4%B8%8E-CSS-%E6%A0%B7%E5%BC%8F"><span class="toc-number">2.</span> <span class="toc-text">1. HTML 标签与 CSS 样式</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%83%E6%98%AF%E4%BB%80%E4%B9%88%E3%80%81%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8"><span class="toc-number">2.1.</span> <span class="toc-text">它是什么、有什么用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%80%E5%B0%8F%E7%A4%BA%E4%BE%8B"><span class="toc-number">2.2.</span> <span class="toc-text">最小示例</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AF%BB%E6%87%82%E8%BF%99%E6%AE%B5%E4%BB%A3%E7%A0%81"><span class="toc-number">2.3.</span> <span class="toc-text">读懂这段代码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-JavaScript-%E5%8F%98%E9%87%8F%E3%80%81%E5%AF%B9%E8%B1%A1%E3%80%81%E6%95%B0%E7%BB%84%E3%80%81%E5%87%BD%E6%95%B0"><span class="toc-number">3.</span> <span class="toc-text">2. JavaScript 变量、对象、数组、函数</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%83%E6%98%AF%E4%BB%80%E4%B9%88%E3%80%81%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8-1"><span class="toc-number">3.1.</span> <span class="toc-text">它是什么、有什么用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%80%E5%B0%8F%E7%A4%BA%E4%BE%8B-1"><span class="toc-number">3.2.</span> <span class="toc-text">最小示例</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AF%BB%E6%87%82%E8%BF%99%E6%AE%B5%E4%BB%A3%E7%A0%81-1"><span class="toc-number">3.3.</span> <span class="toc-text">读懂这段代码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E5%8D%95%E6%96%87%E4%BB%B6%E7%BB%84%E4%BB%B6%EF%BC%88-vue%EF%BC%89"><span class="toc-number">4.</span> <span class="toc-text">3. 单文件组件（.vue）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%83%E6%98%AF%E4%BB%80%E4%B9%88%E3%80%81%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8-2"><span class="toc-number">4.1.</span> <span class="toc-text">它是什么、有什么用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%80%E5%B0%8F%E7%A4%BA%E4%BE%8B-2"><span class="toc-number">4.2.</span> <span class="toc-text">最小示例</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AF%BB%E6%87%82%E8%BF%99%E6%AE%B5%E4%BB%A3%E7%A0%81-2"><span class="toc-number">4.3.</span> <span class="toc-text">读懂这段代码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E6%A8%A1%E6%9D%BF%E6%8F%92%E5%80%BC%EF%BC%88%E5%8F%8C%E8%8A%B1%E6%8B%AC%E5%8F%B7%EF%BC%89"><span class="toc-number">5.</span> <span class="toc-text">4. 模板插值（双花括号）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%83%E6%98%AF%E4%BB%80%E4%B9%88%E3%80%81%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8-3"><span class="toc-number">5.1.</span> <span class="toc-text">它是什么、有什么用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%80%E5%B0%8F%E7%A4%BA%E4%BE%8B-3"><span class="toc-number">5.2.</span> <span class="toc-text">最小示例</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AF%BB%E6%87%82%E8%BF%99%E6%AE%B5%E4%BB%A3%E7%A0%81-3"><span class="toc-number">5.3.</span> <span class="toc-text">读懂这段代码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-ref%EF%BC%9A%E4%BC%9A%E5%8F%98%E5%8C%96%E7%9A%84%E6%95%B0%E6%8D%AE"><span class="toc-number">6.</span> <span class="toc-text">5. ref：会变化的数据</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%83%E6%98%AF%E4%BB%80%E4%B9%88%E3%80%81%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8-4"><span class="toc-number">6.1.</span> <span class="toc-text">它是什么、有什么用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%80%E5%B0%8F%E7%A4%BA%E4%BE%8B-4"><span class="toc-number">6.2.</span> <span class="toc-text">最小示例</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AF%BB%E6%87%82%E8%BF%99%E6%AE%B5%E4%BB%A3%E7%A0%81-4"><span class="toc-number">6.3.</span> <span class="toc-text">读懂这段代码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E4%BA%8B%E4%BB%B6-click"><span class="toc-number">7.</span> <span class="toc-text">6. 事件 @click</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%83%E6%98%AF%E4%BB%80%E4%B9%88%E3%80%81%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8-5"><span class="toc-number">7.1.</span> <span class="toc-text">它是什么、有什么用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%80%E5%B0%8F%E7%A4%BA%E4%BE%8B-5"><span class="toc-number">7.2.</span> <span class="toc-text">最小示例</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AF%BB%E6%87%82%E8%BF%99%E6%AE%B5%E4%BB%A3%E7%A0%81-5"><span class="toc-number">7.3.</span> <span class="toc-text">读懂这段代码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-v-model%EF%BC%9A%E8%BE%93%E5%85%A5%E6%A1%86%E5%8F%8C%E5%90%91%E7%BB%91%E5%AE%9A"><span class="toc-number">8.</span> <span class="toc-text">7. v-model：输入框双向绑定</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%83%E6%98%AF%E4%BB%80%E4%B9%88%E3%80%81%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8-6"><span class="toc-number">8.1.</span> <span class="toc-text">它是什么、有什么用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%80%E5%B0%8F%E7%A4%BA%E4%BE%8B-6"><span class="toc-number">8.2.</span> <span class="toc-text">最小示例</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AF%BB%E6%87%82%E8%BF%99%E6%AE%B5%E4%BB%A3%E7%A0%81-6"><span class="toc-number">8.3.</span> <span class="toc-text">读懂这段代码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-v-if%EF%BC%9A%E6%9D%A1%E4%BB%B6%E6%98%BE%E7%A4%BA"><span class="toc-number">9.</span> <span class="toc-text">8. v-if：条件显示</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%83%E6%98%AF%E4%BB%80%E4%B9%88%E3%80%81%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8-7"><span class="toc-number">9.1.</span> <span class="toc-text">它是什么、有什么用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%80%E5%B0%8F%E7%A4%BA%E4%BE%8B-7"><span class="toc-number">9.2.</span> <span class="toc-text">最小示例</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AF%BB%E6%87%82%E8%BF%99%E6%AE%B5%E4%BB%A3%E7%A0%81-7"><span class="toc-number">9.3.</span> <span class="toc-text">读懂这段代码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-v-for%EF%BC%9A%E5%88%97%E8%A1%A8%E6%B8%B2%E6%9F%93"><span class="toc-number">10.</span> <span class="toc-text">9. v-for：列表渲染</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%83%E6%98%AF%E4%BB%80%E4%B9%88%E3%80%81%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8-8"><span class="toc-number">10.1.</span> <span class="toc-text">它是什么、有什么用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%80%E5%B0%8F%E7%A4%BA%E4%BE%8B-8"><span class="toc-number">10.2.</span> <span class="toc-text">最小示例</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AF%BB%E6%87%82%E8%BF%99%E6%AE%B5%E4%BB%A3%E7%A0%81-8"><span class="toc-number">10.3.</span> <span class="toc-text">读懂这段代码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#10-computed%EF%BC%9A%E8%AE%A1%E7%AE%97%E5%B1%9E%E6%80%A7"><span class="toc-number">11.</span> <span class="toc-text">10. computed：计算属性</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%83%E6%98%AF%E4%BB%80%E4%B9%88%E3%80%81%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8-9"><span class="toc-number">11.1.</span> <span class="toc-text">它是什么、有什么用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%80%E5%B0%8F%E7%A4%BA%E4%BE%8B-9"><span class="toc-number">11.2.</span> <span class="toc-text">最小示例</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AF%BB%E6%87%82%E8%BF%99%E6%AE%B5%E4%BB%A3%E7%A0%81-9"><span class="toc-number">11.3.</span> <span class="toc-text">读懂这段代码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#11-props%EF%BC%9A%E7%88%B6%E7%BB%84%E4%BB%B6%E4%BC%A0%E6%95%B0%E6%8D%AE%E7%BB%99%E5%AD%90%E7%BB%84%E4%BB%B6"><span class="toc-number">12.</span> <span class="toc-text">11. props：父组件传数据给子组件</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%83%E6%98%AF%E4%BB%80%E4%B9%88%E3%80%81%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8-10"><span class="toc-number">12.1.</span> <span class="toc-text">它是什么、有什么用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%80%E5%B0%8F%E7%A4%BA%E4%BE%8B-10"><span class="toc-number">12.2.</span> <span class="toc-text">最小示例</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AF%BB%E6%87%82%E8%BF%99%E6%AE%B5%E4%BB%A3%E7%A0%81-10"><span class="toc-number">12.3.</span> <span class="toc-text">读懂这段代码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#12-emit%EF%BC%9A%E5%AD%90%E7%BB%84%E4%BB%B6%E9%80%9A%E7%9F%A5%E7%88%B6%E7%BB%84%E4%BB%B6"><span class="toc-number">13.</span> <span class="toc-text">12. emit：子组件通知父组件</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%83%E6%98%AF%E4%BB%80%E4%B9%88%E3%80%81%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8-11"><span class="toc-number">13.1.</span> <span class="toc-text">它是什么、有什么用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%80%E5%B0%8F%E7%A4%BA%E4%BE%8B-11"><span class="toc-number">13.2.</span> <span class="toc-text">最小示例</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AF%BB%E6%87%82%E8%BF%99%E6%AE%B5%E4%BB%A3%E7%A0%81-11"><span class="toc-number">13.3.</span> <span class="toc-text">读懂这段代码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%80%9F%E6%9F%A5%E8%A1%A8%EF%BC%9A%E8%BF%99%E4%BA%9B%E7%9F%A5%E8%AF%86%E5%9C%A8%E9%A1%B9%E7%9B%AE%E4%B8%AD%E9%80%9A%E5%B8%B8%E5%87%BA%E7%8E%B0%E5%9C%A8%E5%93%AA%E9%87%8C"><span class="toc-number">14.</span> <span class="toc-text">速查表：这些知识在项目中通常出现在哪里</span></a></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/08/Springboot%E5%B8%B8%E7%94%A8%E5%9F%BA%E7%A1%80/" title="Spring Boot 常用基础">Spring Boot 常用基础</a><time datetime="2026-12-08T01:04:00.000Z" title="发表于 2026-12-08 09:04:00">2026-12-08</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/08/FastAPI%E5%B8%B8%E7%94%A8%E5%9F%BA%E7%A1%80/" title="FastAPI 常用基础">FastAPI 常用基础</a><time datetime="2026-12-08T01:03:00.000Z" title="发表于 2026-12-08 09:03:00">2026-12-08</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/08/Python%E5%B8%B8%E7%94%A8%E5%9F%BA%E7%A1%80/" title="Python 常用基础">Python 常用基础</a><time datetime="2026-12-08T01:02:00.000Z" title="发表于 2026-12-08 09:02:00">2026-12-08</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/08/Java%E5%B8%B8%E7%94%A8%E5%9F%BA%E7%A1%80/" title="Java 常用基础">Java 常用基础</a><time datetime="2026-12-08T01:01:00.000Z" title="发表于 2026-12-08 09:01:00">2026-12-08</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/08/Vue%E5%B8%B8%E7%94%A8%E5%9F%BA%E7%A1%80/" title="Vue 常用基础">Vue 常用基础</a><time datetime="2026-12-08T01:00:00.000Z" title="发表于 2026-12-08 09:00:00">2026-12-08</time></div></div></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2024 - 2026 By 61飞兔</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 8.1.2</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.5.3</a></span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js"></script><script src="/js/main.js"></script><script src="https://cdn.staticfile.org/vanilla-lazyload/19.1.3/lazyload.iife.min.js"></script><div class="js-pjax"></div><script>
+(function () {
+  var menus = document.getElementById('sidebar-menus')
+  var card = document.querySelector('#aside-content .card-info')
+  if (!menus || !card || menus.dataset.profileIn) return
+  var name = card.querySelector('.author-info-name')
+  var btn = card.querySelector('#card-info-btn')
+  if (name) {
+    var n = name.cloneNode(true)
+    n.className = 'sidebar-author-name'
+    menus.querySelector('.avatar-img').after(n)
+  }
+  if (btn) {
+    var b = btn.cloneNode(true)
+    b.removeAttribute('id')
+    b.className = 'sidebar-follow'
+    menus.querySelector('.site-data').after(b)
+  }
+  menus.dataset.profileIn = '1'
+})()
+</script><script>
+(function () {
+  if (window.scopeSelectBound) return
+  window.scopeSelectBound = 1
+  // 第一项命中即用第二项当选中范围：代码块要跳过行号那一列
+  var SCOPES = [['figure.highlight', 'td.code'], ['table', ''], ['pre', ''], ['blockquote', '']]
+  var block = null, clicked = null, hasClick = false
+  function scope(node) {
+    while (node && node.nodeType === 3) node = node.parentNode
+    if (!node || node.nodeType !== 1 || !node.closest || !node.closest('#article-container')) return null
+    var best = null
+    for (var i = 0; i < SCOPES.length; i++) {
+      var box = node.closest(SCOPES[i][0])
+      if (!box) continue
+      var target = box
+      if (SCOPES[i][1]) {
+        var inner = box.querySelector(SCOPES[i][1])
+        if (inner) target = inner
+      }
+      // 表格里套代码块时取更深的那一层，选中范围跟着光标最近的块走
+      if (!best || best.contains(target)) best = target
+    }
+    return best
+  }
+  document.addEventListener('mousedown', function (e) {
+    hasClick = true
+    clicked = scope(e.target)
+    block = null
+  })
+  document.addEventListener('keydown', function (e) {
+    if (e.keyCode !== 65 || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return
+    var el = document.activeElement
+    if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
+    var sel = window.getSelection()
+    // 点过就用点中的那一块，没点过（纯键盘操作）才看光标当前所在的块
+    var cur = hasClick ? clicked : (sel && sel.rangeCount && scope(sel.anchorNode))
+    if (!cur || cur === block) { block = null; return }
+    var r = document.createRange()
+    r.selectNodeContents(cur)
+    sel.removeAllRanges()
+    sel.addRange(r)
+    block = cur
+    e.preventDefault()
+  }, true)
+})()
+</script><div class="aplayer no-destroy" data-id="9086662585" data-server="netease" data-type="playlist" data-fixed="true" data-autoplay="false" data-order="random" data-mini="true" data-api="https://api.injahow.cn/meting/?server=:server&amp;type=:type&amp;id=:id&amp;r=:r">
+</div><link rel="stylesheet" href="/assets/css/APlayer.min.css" media="print" onload="this.media='all'"><script src="/assets/js/APlayer.min.js"></script><script src="/assets/js/Meting.min.js"></script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="local-search-input"><input placeholder="搜索文章" type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/js/search/local-search.js"></script></div></div></body></html>

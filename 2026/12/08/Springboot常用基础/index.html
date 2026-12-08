@@ -1,0 +1,414 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><style>html.site-loading-active,html.site-loading-active body{overflow:hidden!important}#site-loading{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:#eaf4fc;color:#2b4a63;animation:sl-failsafe .6s ease 12s forwards}#site-loading.is-hidden{opacity:0;visibility:hidden;pointer-events:none}@keyframes sl-failsafe{to{opacity:0;visibility:hidden;pointer-events:none}}</style><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>Spring Boot 常用基础 | 学海拾茜</title><meta name="author" content="61飞兔"><meta name="copyright" content="61飞兔"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="围绕”查询商品”这个小场景，讲清一个接口从收到请求到返回 JSON 的路上，代码各自待在哪、负责什么。只需基本 Java 语法，不要求框架经验。 目录 常见目录分层：每类文件放什么 一次请求的流转（一行箭头） 启动类 Controller 与路由：GET &#x2F; POST 参数：路径参数、查询参数、请求体 DTO 与 entity 的区别 常见注解与依赖注入 Service：业务处理 Map">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Spring Boot 常用基础">
+<meta property="og:url" content="https://cyg0825.github.io/2026/12/08/Springboot%E5%B8%B8%E7%94%A8%E5%9F%BA%E7%A1%80/index.html">
+<meta property="og:site_name" content="学海拾茜">
+<meta property="og:description" content="围绕”查询商品”这个小场景，讲清一个接口从收到请求到返回 JSON 的路上，代码各自待在哪、负责什么。只需基本 Java 语法，不要求框架经验。 目录 常见目录分层：每类文件放什么 一次请求的流转（一行箭头） 启动类 Controller 与路由：GET &#x2F; POST 参数：路径参数、查询参数、请求体 DTO 与 entity 的区别 常见注解与依赖注入 Service：业务处理 Map">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://cyg0825.github.io/img/cat.png">
+<meta property="article:published_time" content="2026-12-08T01:04:00.000Z">
+<meta property="article:modified_time" content="2026-12-08T01:04:00.000Z">
+<meta property="article:author" content="61飞兔">
+<meta property="article:tag" content="springboot">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://cyg0825.github.io/img/cat.png"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Spring Boot 常用基础",
+  "url": "https://cyg0825.github.io/2026/12/08/Springboot%E5%B8%B8%E7%94%A8%E5%9F%BA%E7%A1%80/",
+  "image": "https://cyg0825.github.io/img/cat.png",
+  "datePublished": "2026-12-08T01:04:00.000Z",
+  "dateModified": "2026-12-08T01:04:00.000Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "61飞兔",
+      "url": "https://cyg0825.github.io"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/333.png"><link rel="canonical" href="https://cyg0825.github.io/2026/12/08/Springboot%E5%B8%B8%E7%94%A8%E5%9F%BA%E7%A1%80/index.html"><link rel="preconnect" href="https://cdn.staticfile.org"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css"><link rel="stylesheet" href="/css/fontawesome/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        if (!ttl) return
+        const expiry = Date.now() + ttl * 86400000
+        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return undefined
+        const { value, expiry } = JSON.parse(itemStr)
+        if (Date.now() > expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return value
+      }
+    }
+
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
+        script.onload = script.onreadystatechange = () => {
+          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
+        }
+        script.onerror = reject
+        document.head.appendChild(script)
+      }),
+      getCSS: (url, id) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onload = link.onreadystatechange = () => {
+          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
+        }
+        link.onerror = reject
+        document.head.appendChild(link)
+      }),
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/search.xml","preload":false,"top_n_per_article":1,"unescape":false,"pagination":{"enable":false,"hitsPerPage":8},"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '天',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.staticfile.org/egjs-infinitegrid/4.12.0/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: true,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: 'Spring Boot 常用基础',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><style>
+/* 手机端复用右侧收起按钮，整块侧栏（个人信息等卡片）可收起 */
+@media (max-width: 900px) {
+  #rightside #hide-aside-btn { display: block !important; }
+  html.hide-aside .layout > #aside-content { display: none; }
+  /* 个人信息卡折叠进抽屉，页面里不再单独占一块 */
+  #aside-content > .card-info { display: none; }
+}
+#sidebar-menus .sidebar-author-name { margin: 6px 0 0; font-size: 1.3em; font-weight: 700; text-align: center; }
+#sidebar-menus .sidebar-follow { display: block; margin: 14px 20px 0; padding: 9px 0; border-radius: 8px; background: var(--btn-bg); color: var(--btn-color); text-align: center; }
+#sidebar-menus .sidebar-follow i { margin-right: 6px; }
+/* 沿用线上站点：页脚透明，让背景色直接透出 */
+#footer { background: transparent !important; }
+#footer::before { background: transparent !important; }
+[data-theme="dark"] #footer::before { background: transparent !important; }
+/* 头图蒙版改成毛玻璃：轻微模糊 + 极淡压色，做出朦胧感但不挡画面 */
+#page-header:not(.not-top-img)::before {
+  background: linear-gradient(180deg, rgba(238,242,252,.16), rgba(214,222,242,.07) 55%, rgba(196,206,232,.20)) !important;
+  -webkit-backdrop-filter: blur(6px) brightness(.94) saturate(1.02);
+  backdrop-filter: blur(6px) brightness(.94) saturate(1.02);
+}
+[data-theme="dark"] #page-header:not(.not-top-img)::before {
+  background: linear-gradient(180deg, rgba(16,18,26,.20), rgba(16,18,26,.09) 55%, rgba(8,10,16,.26)) !important;
+  -webkit-backdrop-filter: blur(6px) brightness(.88);
+  backdrop-filter: blur(6px) brightness(.88);
+}
+/* 播放器遇到不可播曲目的自动跳过提示不显示 */
+.aplayer .aplayer-notice { display: none !important; }
+/* 主题只写了旧版高亮类名，补上 highlight.js 11 的这批 token，配色沿用主题的 light 色板 */
+#article-container figure.highlight pre .selector-tag,
+#article-container figure.highlight pre .selector-class,
+#article-container figure.highlight pre .selector-id,
+#article-container figure.highlight pre .selector-pseudo,
+#article-container figure.highlight pre .selector-attr,
+#article-container figure.highlight pre .property { color: #e53935; }
+#article-container figure.highlight pre .function_ { color: #6182b8; }
+#article-container figure.highlight pre .class_ { color: #ffb62c; }
+#article-container figure.highlight pre .constant_ { color: #f76d47; }
+#article-container figure.highlight pre .type { color: #6182b8; }
+#article-container figure.highlight pre .invoke__,
+#article-container figure.highlight pre .subst { color: #f76d47; }
+#article-container figure.highlight pre .language_,
+#article-container figure.highlight pre .bullet { color: #7c4dff; }
+/* 菜单图标位是原样落到 <i class="fa-fw …"> 的类名；不用 fontawesome 时把它变成一张图，
+   宽度沿用 .fa-fw 的 1.25em 以对齐同级菜单项，只补上空白 <i> 需要的高度和基线 */
+i.fa-fw.img-notelume {
+  background: url(/img/notelume.png) center / contain no-repeat;
+  height: 1em; display: inline-block; vertical-align: -.15em;
+}
+i.fa-fw.img-tcm {
+  background: url(/img/tcm-yinyang.png) center / contain no-repeat;
+  height: 1em; display: inline-block; vertical-align: -.15em;
+}
+/* 太极的黑半边在深色导航（#121212）上会一起沉掉，只剩白色半边；
+   drop-shadow 跟的是图片自身的 alpha 轮廓，补一圈细白边把整个圆找回来 */
+html[data-theme='dark'] i.fa-fw.img-tcm {
+  filter: drop-shadow(0 0 .5px rgba(255, 255, 255, .85)) drop-shadow(0 0 .5px rgba(255, 255, 255, .85));
+}
+</style><meta name="generator" content="Hexo 8.1.2"><link rel="stylesheet" href="/css/site-loading.css"></head><body><div id="site-loading" role="status" aria-live="polite" aria-label="页面加载中">
+<div class="sl-ring" aria-hidden="true"></div>
+<div class="sl-title">正在加载，请稍候…</div>
+<div class="sl-track" aria-hidden="true"><div class="sl-bar"></div></div>
+<div class="sl-pct">0%</div>
+<div class="sl-sub">页面与图片准备中</div>
+</div>
+<script src="/js/site-loading.js"></script><div class="bg-animation" id="web_bg" style="background-color: #bbdefb;"></div><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/img/cat.png" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">71</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">34</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">27</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><span class="site-page group"><i class="fa-fw fas fa-code"></i><span> 项目</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/categories/%E5%AD%A6%E7%94%9F%E9%80%89%E8%AF%BE%E7%B3%BB%E7%BB%9F/"><i class="fa-fw fas fa-book"></i><span> 学生选课系统</span></a></li><li><a class="site-page child" target="_blank" rel="noopener" href="https://hackersnail.github.io/NoteLume/"><i class="fa-fw img-notelume"></i><span> NoteLume</span></a></li><li><a class="site-page child" href="/birthday/"><i class="fa-fw fas fa-heart"></i><span> 祝福</span></a></li><li><a class="site-page child" href="/link/"><i class="fa-fw fas fa-puzzle-piece"></i><span> 小游戏</span></a></li><li><a class="site-page child" href="/tree/"><i class="fa-fw fas fa-tree"></i><span> 圣诞树</span></a></li><li><a class="site-page child" target="_blank" rel="noopener" href="https://tcm.61lyf.top/#/"><i class="fa-fw img-tcm"></i><span> 中医知识库</span></a></li></ul></div><div class="menus_item"><span class="site-page group"><i class="fa-fw fas fa-file-alt"></i><span> 文章</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 时间轴</span></a></li><li><a class="site-page child" href="/categories/"><i class="fa-fw fas fa-folder"></i><span> 分类</span></a></li><li><a class="site-page child" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></li><li><a class="site-page child" href="/tags/%E8%AF%B4%E8%AF%B4/"><i class="fa-fw fas fa-comment-dots"></i><span> 说说</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-user-circle"></i><span> 关于</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="not-top-img fixed" id="page-header"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><img class="site-icon" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/img/333.png" alt="Logo"><span class="site-name">学海拾茜</span></a><a class="nav-page-title" href="/"><span class="site-name">Spring Boot 常用基础</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><span class="site-page group"><i class="fa-fw fas fa-code"></i><span> 项目</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/categories/%E5%AD%A6%E7%94%9F%E9%80%89%E8%AF%BE%E7%B3%BB%E7%BB%9F/"><i class="fa-fw fas fa-book"></i><span> 学生选课系统</span></a></li><li><a class="site-page child" target="_blank" rel="noopener" href="https://hackersnail.github.io/NoteLume/"><i class="fa-fw img-notelume"></i><span> NoteLume</span></a></li><li><a class="site-page child" href="/birthday/"><i class="fa-fw fas fa-heart"></i><span> 祝福</span></a></li><li><a class="site-page child" href="/link/"><i class="fa-fw fas fa-puzzle-piece"></i><span> 小游戏</span></a></li><li><a class="site-page child" href="/tree/"><i class="fa-fw fas fa-tree"></i><span> 圣诞树</span></a></li><li><a class="site-page child" target="_blank" rel="noopener" href="https://tcm.61lyf.top/#/"><i class="fa-fw img-tcm"></i><span> 中医知识库</span></a></li></ul></div><div class="menus_item"><span class="site-page group"><i class="fa-fw fas fa-file-alt"></i><span> 文章</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 时间轴</span></a></li><li><a class="site-page child" href="/categories/"><i class="fa-fw fas fa-folder"></i><span> 分类</span></a></li><li><a class="site-page child" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></li><li><a class="site-page child" href="/tags/%E8%AF%B4%E8%AF%B4/"><i class="fa-fw fas fa-comment-dots"></i><span> 说说</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-user-circle"></i><span> 关于</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav></header><main class="layout" id="content-inner"><div id="post"><div id="post-info"><h1 class="post-title">Spring Boot 常用基础</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-12-08T01:04:00.000Z" title="发表于 2026-12-08 09:04:00">2026-12-08</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-12-08T01:04:00.000Z" title="更新于 2026-12-08 09:04:00">2026-12-08</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/%E5%AD%A6%E4%B9%A0/">学习</a><i class="fas fa-angle-right post-meta-separator"></i><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/%E5%AD%A6%E4%B9%A0/springboot/">springboot</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div><article class="container post-content" id="article-container"><p>围绕”查询商品”这个小场景，讲清一个接口从收到请求到返回 JSON 的路上，代码各自待在哪、负责什么。只需基本 Java 语法，不要求框架经验。</p>
+<h2 id="目录"><a href="#目录" class="headerlink" title="目录"></a>目录</h2><ol>
+<li>常见目录分层：每类文件放什么</li>
+<li>一次请求的流转（一行箭头）</li>
+<li>启动类</li>
+<li>Controller 与路由：GET &#x2F; POST</li>
+<li>参数：路径参数、查询参数、请求体</li>
+<li>DTO 与 entity 的区别</li>
+<li>常见注解与依赖注入</li>
+<li>Service：业务处理</li>
+<li>Mapper：用 MyBatis 简单查库</li>
+<li>配置文件</li>
+<li>参数校验</li>
+<li>常见异常与统一响应</li>
+</ol>
+<hr>
+<h2 id="1-常见目录分层：每类文件放什么"><a href="#1-常见目录分层：每类文件放什么" class="headerlink" title="1. 常见目录分层：每类文件放什么"></a>1. 常见目录分层：每类文件放什么</h2><h3 id="它是什么、有什么用"><a href="#它是什么、有什么用" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>项目通常按职责把代码分成几类文件，找起来快。这是一种常见组织方式，不是必须照搬的固定目录，不同项目可能叫 <code>api</code>、<code>repository</code>，按注释判断职责即可。</p>
+<h3 id="最小示例"><a href="#最小示例" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">springboot-app/</span><br><span class="line">├── XxxApplication.java       # 启动类：程序入口</span><br><span class="line">├── controller/               # 接请求、给响应</span><br><span class="line">├── service/                  # 业务处理</span><br><span class="line">├── mapper/                   # 数据库读写（MyBatis）</span><br><span class="line">├── entity/                   # 数据库表对应的对象</span><br><span class="line">├── dto/                      # 接口进出的对象</span><br><span class="line">└── resources/application.yml # 配置</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码"><a href="#读懂这段代码" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>看一个新接口，先去 <code>controller</code> 找路径，再顺着它调用的 <code>service</code>、<code>mapper</code> 往下读。</p>
+<h2 id="2-一次请求的流转（一行箭头）"><a href="#2-一次请求的流转（一行箭头）" class="headerlink" title="2. 一次请求的流转（一行箭头）"></a>2. 一次请求的流转（一行箭头）</h2><h3 id="它是什么、有什么用-1"><a href="#它是什么、有什么用-1" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>把分层串成一条线，读代码时就知道自己站在哪一步。记住这一行，大部分接口都是这个走向。</p>
+<h3 id="最小示例-1"><a href="#最小示例-1" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">浏览器请求 → Controller 接参数 → 校验 → Service 处理</span><br><span class="line">→ Mapper 查 entity 对应的表 → 数据库 → 结果包成 JSON → 浏览器</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-1"><a href="#读懂这段代码-1" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>箭头只是常见写法：有的项目跳过 Service，有的校验写在别处。看不懂某段代码时，先问它”在这条线的哪一段”。</p>
+<h2 id="3-启动类"><a href="#3-启动类" class="headerlink" title="3. 启动类"></a>3. 启动类</h2><h3 id="它是什么、有什么用-2"><a href="#它是什么、有什么用-2" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>Spring Boot 服务从一个带 <code>@SpringBootApplication</code> 的类启动。运行它的 <code>main</code> 方法，整个服务就跑起来了。</p>
+<h3 id="最小示例-2"><a href="#最小示例-2" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">@SpringBootApplication</span></span><br><span class="line"><span class="keyword">public</span> <span class="keyword">class</span> <span class="title class_">ShopApplication</span> &#123;</span><br><span class="line">    <span class="keyword">public</span> <span class="keyword">static</span> <span class="type">void</span> <span class="title function_">main</span><span class="params">(String[] args)</span> &#123;</span><br><span class="line">        SpringApplication.run(ShopApplication.class, args);</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-2"><a href="#读懂这段代码-2" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>@SpringBootApplication</code> 是启动标记；<code>SpringApplication.run(...)</code> 把服务拉起来。一个项目通常只有一个这样的类。</p>
+<h2 id="4-Controller-与路由：GET-POST"><a href="#4-Controller-与路由：GET-POST" class="headerlink" title="4. Controller 与路由：GET &#x2F; POST"></a>4. Controller 与路由：GET &#x2F; POST</h2><h3 id="它是什么、有什么用-3"><a href="#它是什么、有什么用-3" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>Controller 是对外提供接口的地方。类上的 <code>@RequestMapping</code> 给一组接口加统一前缀，方法上的 <code>@GetMapping</code> &#x2F; <code>@PostMapping</code> 决定它处理哪种请求：GET 常用来取数据，POST 常用来提交改动。</p>
+<h3 id="最小示例-3"><a href="#最小示例-3" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">@RestController</span></span><br><span class="line"><span class="meta">@RequestMapping(&quot;/api/products&quot;)</span></span><br><span class="line"><span class="keyword">public</span> <span class="keyword">class</span> <span class="title class_">ProductController</span> &#123;</span><br><span class="line">    <span class="meta">@GetMapping</span></span><br><span class="line">    <span class="keyword">public</span> <span class="type">String</span> <span class="title function_">list</span><span class="params">()</span> &#123; <span class="keyword">return</span> <span class="string">&quot;商品列表&quot;</span>; &#125;</span><br><span class="line"></span><br><span class="line">    <span class="meta">@PostMapping</span></span><br><span class="line">    <span class="keyword">public</span> <span class="type">String</span> <span class="title function_">create</span><span class="params">()</span> &#123; <span class="keyword">return</span> <span class="string">&quot;已创建&quot;</span>; &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-3"><a href="#读懂这段代码-3" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>访问 <code>/api/products</code> 的 GET 请求会得到”商品列表”，POST 请求会得到”已创建”。<code>@RestController</code> 先理解为”这个类对外给 JSON”，第 7 点细讲。</p>
+<h2 id="5-参数：路径参数、查询参数、请求体"><a href="#5-参数：路径参数、查询参数、请求体" class="headerlink" title="5. 参数：路径参数、查询参数、请求体"></a>5. 参数：路径参数、查询参数、请求体</h2><h3 id="它是什么、有什么用-4"><a href="#它是什么、有什么用-4" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>接口需要的数据有三种常见来历：写在网址里的路径参数、写在 <code>?</code> 后面的查询参数、以及 POST 提交的请求体（放在请求内容里的数据）。Spring 用三个注解分别接住它们。</p>
+<h3 id="最小示例-4"><a href="#最小示例-4" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">@GetMapping(&quot;/&#123;id&#125;&quot;)</span></span><br><span class="line"><span class="keyword">public</span> <span class="type">Product</span> <span class="title function_">get</span><span class="params">(<span class="meta">@PathVariable</span> Long id,</span></span><br><span class="line"><span class="params">                   <span class="meta">@RequestParam(required = false)</span> String keyword)</span> &#123; ... &#125;</span><br><span class="line"></span><br><span class="line"><span class="meta">@PostMapping</span></span><br><span class="line"><span class="keyword">public</span> <span class="type">void</span> <span class="title function_">create</span><span class="params">(<span class="meta">@RequestBody</span> ProductDTO dto)</span> &#123; ... &#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-4"><a href="#读懂这段代码-4" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>@PathVariable</code> 取 <code>/{id}</code> 里的值，<code>@RequestParam</code> 取 <code>?keyword=键盘</code> 这类值，<code>@RequestBody</code> 把提交的内容装成对象。这里的 <code>ProductDTO</code> 是第 6 点说的请求对象。</p>
+<h2 id="6-DTO-与-entity-的区别"><a href="#6-DTO-与-entity-的区别" class="headerlink" title="6. DTO 与 entity 的区别"></a>6. DTO 与 entity 的区别</h2><h3 id="它是什么、有什么用-5"><a href="#它是什么、有什么用-5" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>两者都像”数据长什么样”，但管的事不同：entity 对应数据库表，DTO 管接口对外给出什么。字段（对象身上存的数据）可以不一样，比如数据库有成本价，接口不该暴露它。</p>
+<h3 id="最小示例-5"><a href="#最小示例-5" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// entity：对应数据库表</span></span><br><span class="line"><span class="keyword">public</span> <span class="keyword">class</span> <span class="title class_">Product</span> &#123;</span><br><span class="line">    <span class="keyword">private</span> Long id;</span><br><span class="line">    <span class="keyword">private</span> String name;</span><br><span class="line">    <span class="keyword">private</span> <span class="type">double</span> cost;   <span class="comment">// 成本价，不对外显示</span></span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// DTO：接口进出的样子</span></span><br><span class="line"><span class="keyword">public</span> <span class="keyword">class</span> <span class="title class_">ProductDTO</span> &#123;</span><br><span class="line">    <span class="keyword">private</span> String name;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-5"><a href="#读懂这段代码-5" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>Product</code> 有 <code>cost</code>，<code>ProductDTO</code> 没有，所以接口不会把成本价带出去。项目里字段通常配有 getter &#x2F; setter，先当固定样板看。</p>
+<h2 id="7-常见注解与依赖注入"><a href="#7-常见注解与依赖注入" class="headerlink" title="7. 常见注解与依赖注入"></a>7. 常见注解与依赖注入</h2><h3 id="它是什么、有什么用-6"><a href="#它是什么、有什么用-6" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p><code>@Service</code>、<code>@RestController</code>、<code>@Mapper</code> 这类注解把类交给 Spring 管理，这种对象叫 Bean。依赖注入就是：你只管在构造函数里写明”我需要谁”，Spring 会自动把它传进来，不用自己 <code>new</code>。</p>
+<h3 id="最小示例-6"><a href="#最小示例-6" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">@Service</span></span><br><span class="line"><span class="keyword">public</span> <span class="keyword">class</span> <span class="title class_">ProductService</span> &#123;</span><br><span class="line">    <span class="keyword">private</span> <span class="keyword">final</span> ProductMapper mapper;</span><br><span class="line"></span><br><span class="line">    <span class="type">public</span> <span class="title function_">ProductService</span><span class="params">(ProductMapper mapper)</span> &#123;</span><br><span class="line">        <span class="built_in">this</span>.mapper = mapper;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-6"><a href="#读懂这段代码-6" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>@Service</code> 把这个类标记为 Spring 管理的 Bean；构造时需要的 <code>ProductMapper</code> 由 Spring 传入。<code>this.mapper</code> 指对象自己的那个字段。</p>
+<h2 id="8-Service：业务处理"><a href="#8-Service：业务处理" class="headerlink" title="8. Service：业务处理"></a>8. Service：业务处理</h2><h3 id="它是什么、有什么用-7"><a href="#它是什么、有什么用-7" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>Service 放业务处理：先做什么、后做什么、什么情况算错。Controller 只负责接参数和交结果，规则变化时通常改这里。</p>
+<h3 id="最小示例-7"><a href="#最小示例-7" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">public</span> <span class="type">Product</span> <span class="title function_">getProduct</span><span class="params">(Long id)</span> &#123;</span><br><span class="line">    <span class="type">Product</span> <span class="variable">p</span> <span class="operator">=</span> mapper.selectById(id);</span><br><span class="line">    <span class="keyword">if</span> (p == <span class="literal">null</span>) &#123;</span><br><span class="line">        <span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">RuntimeException</span>(<span class="string">&quot;商品不存在&quot;</span>);</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="keyword">return</span> p;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-7"><a href="#读懂这段代码-7" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>三步就是一次”查询商品”的完整业务：查库 → 查不到报错 → 查到就返回。<code>RuntimeException</code> 是 Java 自带的一种错误，第 12 点讲怎么处理。</p>
+<h2 id="9-Mapper：用-MyBatis-简单查库"><a href="#9-Mapper：用-MyBatis-简单查库" class="headerlink" title="9. Mapper：用 MyBatis 简单查库"></a>9. Mapper：用 MyBatis 简单查库</h2><h3 id="它是什么、有什么用-8"><a href="#它是什么、有什么用-8" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>Mapper 是数据库访问接口，<code>@Select</code> 直接把 SQL 写在方法上，这是 MyBatis 的简单写法。它只管查数据，不放业务规则。</p>
+<h3 id="最小示例-8"><a href="#最小示例-8" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">@Mapper</span></span><br><span class="line"><span class="keyword">public</span> <span class="keyword">interface</span> <span class="title class_">ProductMapper</span> &#123;</span><br><span class="line">    <span class="meta">@Select(&quot;SELECT * FROM product WHERE id = #&#123;id&#125;&quot;)</span></span><br><span class="line">    <span class="type">Product</span> <span class="title function_">selectById</span><span class="params">(Long id)</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-8"><a href="#读懂这段代码-8" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>#{id}</code> 是传进来的参数；查到的行会按列名和 <code>Product</code> 的字段名对上，自动装成对象返回。这里只用 MyBatis 一种写法，不混讲 JPA。</p>
+<h2 id="10-配置文件"><a href="#10-配置文件" class="headerlink" title="10. 配置文件"></a>10. 配置文件</h2><h3 id="它是什么、有什么用-9"><a href="#它是什么、有什么用-9" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>配置放端口、数据库地址、账号密码这些会随环境变化的值。<code>application.yml</code> 是 Spring Boot 默认读取的配置文件，改它不用改代码。</p>
+<h3 id="最小示例-9"><a href="#最小示例-9" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">server:</span></span><br><span class="line">  <span class="attr">port:</span> <span class="number">8080</span></span><br><span class="line"><span class="attr">spring:</span></span><br><span class="line">  <span class="attr">datasource:</span></span><br><span class="line">    <span class="attr">url:</span> <span class="string">jdbc:mysql://localhost:3306/shop</span></span><br><span class="line">    <span class="attr">username:</span> <span class="string">root</span></span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-9"><a href="#读懂这段代码-9" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>服务跑在 <code>8080</code> 端口，数据库指向本机 <code>shop</code> 库。看到 <code>spring.datasource</code> 就知道这是数据库连接设置。</p>
+<h2 id="11-参数校验"><a href="#11-参数校验" class="headerlink" title="11. 参数校验"></a>11. 参数校验</h2><h3 id="它是什么、有什么用-10"><a href="#它是什么、有什么用-10" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>校验就是”检查传进来的数据合不合法”。规则写在 DTO 字段上，Controller 参数前加 <code>@Valid</code> 才会真正执行检查；不合法时 Spring 直接返回错误，方法不执行。</p>
+<h3 id="最小示例-10"><a href="#最小示例-10" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">public</span> <span class="keyword">class</span> <span class="title class_">ProductDTO</span> &#123;</span><br><span class="line">    <span class="meta">@NotBlank(message = &quot;商品名不能为空&quot;)</span></span><br><span class="line">    <span class="keyword">private</span> String name;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="meta">@PostMapping</span></span><br><span class="line"><span class="keyword">public</span> <span class="type">void</span> <span class="title function_">create</span><span class="params">(<span class="meta">@Valid</span> <span class="meta">@RequestBody</span> ProductDTO dto)</span> &#123; ... &#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-10"><a href="#读懂这段代码-10" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>name</code> 为空时校验不通过，请求不会进入 <code>create</code>。<code>message</code> 里写的是返回给调用者的提示文字。</p>
+<h2 id="12-常见异常与统一响应"><a href="#12-常见异常与统一响应" class="headerlink" title="12. 常见异常与统一响应"></a>12. 常见异常与统一响应</h2><h3 id="它是什么、有什么用-11"><a href="#它是什么、有什么用-11" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>统一响应指成功和失败都包成同一种 JSON 结构（这里用 <code>Result</code> 表示），前端就好处理。全局异常处理用来接住各处抛出的错误，不用每个 Controller 都写一遍。</p>
+<h3 id="最小示例-11"><a href="#最小示例-11" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">@RestControllerAdvice</span></span><br><span class="line"><span class="keyword">public</span> <span class="keyword">class</span> <span class="title class_">GlobalExceptionHandler</span> &#123;</span><br><span class="line">    <span class="meta">@ExceptionHandler(RuntimeException.class)</span></span><br><span class="line">    <span class="keyword">public</span> <span class="type">Result</span> <span class="title function_">handle</span><span class="params">(RuntimeException e)</span> &#123;</span><br><span class="line">        <span class="keyword">return</span> Result.fail(e.getMessage());</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-11"><a href="#读懂这段代码-11" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>@RestControllerAdvice</code> 统一接收所有 Controller 的异常，<code>@ExceptionHandler</code> 指定管哪类错误。<code>Result</code> 是项目自定义的返回格式，先当样板看。</p>
+<hr>
+<h2 id="速查表：这些知识在项目中通常出现在哪里"><a href="#速查表：这些知识在项目中通常出现在哪里" class="headerlink" title="速查表：这些知识在项目中通常出现在哪里"></a>速查表：这些知识在项目中通常出现在哪里</h2><table>
+<thead>
+<tr>
+<th>知识点</th>
+<th>常见位置</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>目录分层</td>
+<td>刚接手项目时，先扫一遍各类文件职责</td>
+</tr>
+<tr>
+<td>请求流转</td>
+<td>排查接口问题时，按箭头逐段定位</td>
+</tr>
+<tr>
+<td>启动类</td>
+<td><code>XxxApplication.java</code>，服务从这里启动</td>
+</tr>
+<tr>
+<td>Controller 路由</td>
+<td><code>controller/</code> 里的 <code>@GetMapping</code> &#x2F; <code>@PostMapping</code></td>
+</tr>
+<tr>
+<td>参数注解</td>
+<td>Controller 方法参数上的三个 <code>@...</code></td>
+</tr>
+<tr>
+<td>DTO 与 entity</td>
+<td><code>dto/</code> 和 <code>entity/</code> 下的类，对比字段</td>
+</tr>
+<tr>
+<td>注解与依赖注入</td>
+<td>类上的 <code>@Service</code>、构造函数里的参数</td>
+</tr>
+<tr>
+<td>Service 业务</td>
+<td><code>service/</code>，查库、判断、报错的先后顺序</td>
+</tr>
+<tr>
+<td>Mapper 查询</td>
+<td><code>mapper/</code>，<code>@Select</code> 那几行 SQL</td>
+</tr>
+<tr>
+<td>配置文件</td>
+<td><code>resources/application.yml</code></td>
+</tr>
+<tr>
+<td>参数校验</td>
+<td>DTO 字段上的 <code>@NotBlank</code> 等，参数前的 <code>@Valid</code></td>
+</tr>
+<tr>
+<td>异常与响应</td>
+<td>全局异常处理类，以及 <code>Result</code> 返回包装</td>
+</tr>
+</tbody></table>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://cyg0825.github.io">61飞兔</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://cyg0825.github.io/2026/12/08/Springboot%E5%B8%B8%E7%94%A8%E5%9F%BA%E7%A1%80/">https://cyg0825.github.io/2026/12/08/Springboot%E5%B8%B8%E7%94%A8%E5%9F%BA%E7%A1%80/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://cyg0825.github.io" target="_blank">学海拾茜</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/springboot/">springboot</a></div><div class="post-share"><div class="social-share" data-image="/img/cat.png" data-sites="facebook,twitter,wechat,weibo,qq"></div><link rel="stylesheet" href="/assets/css/share.min.css" media="print" onload="this.media='all'"><script src="/assets/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related full-width" href="/2026/12/08/FastAPI%E5%B8%B8%E7%94%A8%E5%9F%BA%E7%A1%80/" title="FastAPI 常用基础"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-right"><div class="info-1"><div class="info-item-1">下一篇</div><div class="info-item-2">FastAPI 常用基础</div></div><div class="info-2"><div class="info-item-1">围绕”查询商品”这个小场景，讲清一个接口从收到请求到返回 JSON 的路上，代码各自待在哪、负责什么。目标是”看得懂”，不要求会写完整工程。 目录 常见目录分层：每个文件放什么 一次请求的流转（一行箭头） 应用入口 main.py 与 APIRouter 路由、GET &#x2F; POST、路径参数与查询参数 请求体与 Pydantic schema 校验 schema 与数据库 model 的区别 Depends 与数据库会话 简单数据库查询（crud） HTTPException：主动报错 service：把步骤串起来 响应模型 response_model 配置 settings   1. 常见目录分层：每个文件放什么它是什么、有什么用项目通常把不同职责放进不同文件，这样找代码快。这是一种常见分层方式，不是 FastAPI 强制的目录结构，也不必硬套 Java 里的 Controller &#x2F; Mapper 那些名字。 最小示例12345678fastapi-app/├── main.py       # 创建 app、装配置、注册路由├── routers/  ...</div></div></div></a></nav></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/img/cat.png" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">61飞兔</div><div class="author-info-description"></div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">71</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">34</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">27</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/cyg0825"><i class="fab fa-github"></i><span>关注我</span></a></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%9B%AE%E5%BD%95"><span class="toc-number">1.</span> <span class="toc-text">目录</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E5%B8%B8%E8%A7%81%E7%9B%AE%E5%BD%95%E5%88%86%E5%B1%82%EF%BC%9A%E6%AF%8F%E7%B1%BB%E6%96%87%E4%BB%B6%E6%94%BE%E4%BB%80%E4%B9%88"><span class="toc-number">2.</span> <span class="toc-text">1. 常见目录分层：每类文件放什么</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%83%E6%98%AF%E4%BB%80%E4%B9%88%E3%80%81%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8"><span class="toc-number">2.1.</span> <span class="toc-text">它是什么、有什么用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%80%E5%B0%8F%E7%A4%BA%E4%BE%8B"><span class="toc-number">2.2.</span> <span class="toc-text">最小示例</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AF%BB%E6%87%82%E8%BF%99%E6%AE%B5%E4%BB%A3%E7%A0%81"><span class="toc-number">2.3.</span> <span class="toc-text">读懂这段代码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-%E4%B8%80%E6%AC%A1%E8%AF%B7%E6%B1%82%E7%9A%84%E6%B5%81%E8%BD%AC%EF%BC%88%E4%B8%80%E8%A1%8C%E7%AE%AD%E5%A4%B4%EF%BC%89"><span class="toc-number">3.</span> <span class="toc-text">2. 一次请求的流转（一行箭头）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%83%E6%98%AF%E4%BB%80%E4%B9%88%E3%80%81%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8-1"><span class="toc-number">3.1.</span> <span class="toc-text">它是什么、有什么用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%80%E5%B0%8F%E7%A4%BA%E4%BE%8B-1"><span class="toc-number">3.2.</span> <span class="toc-text">最小示例</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AF%BB%E6%87%82%E8%BF%99%E6%AE%B5%E4%BB%A3%E7%A0%81-1"><span class="toc-number">3.3.</span> <span class="toc-text">读懂这段代码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E5%90%AF%E5%8A%A8%E7%B1%BB"><span class="toc-number">4.</span> <span class="toc-text">3. 启动类</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%83%E6%98%AF%E4%BB%80%E4%B9%88%E3%80%81%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8-2"><span class="toc-number">4.1.</span> <span class="toc-text">它是什么、有什么用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%80%E5%B0%8F%E7%A4%BA%E4%BE%8B-2"><span class="toc-number">4.2.</span> <span class="toc-text">最小示例</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AF%BB%E6%87%82%E8%BF%99%E6%AE%B5%E4%BB%A3%E7%A0%81-2"><span class="toc-number">4.3.</span> <span class="toc-text">读懂这段代码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-Controller-%E4%B8%8E%E8%B7%AF%E7%94%B1%EF%BC%9AGET-POST"><span class="toc-number">5.</span> <span class="toc-text">4. Controller 与路由：GET &#x2F; POST</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%83%E6%98%AF%E4%BB%80%E4%B9%88%E3%80%81%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8-3"><span class="toc-number">5.1.</span> <span class="toc-text">它是什么、有什么用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%80%E5%B0%8F%E7%A4%BA%E4%BE%8B-3"><span class="toc-number">5.2.</span> <span class="toc-text">最小示例</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AF%BB%E6%87%82%E8%BF%99%E6%AE%B5%E4%BB%A3%E7%A0%81-3"><span class="toc-number">5.3.</span> <span class="toc-text">读懂这段代码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E5%8F%82%E6%95%B0%EF%BC%9A%E8%B7%AF%E5%BE%84%E5%8F%82%E6%95%B0%E3%80%81%E6%9F%A5%E8%AF%A2%E5%8F%82%E6%95%B0%E3%80%81%E8%AF%B7%E6%B1%82%E4%BD%93"><span class="toc-number">6.</span> <span class="toc-text">5. 参数：路径参数、查询参数、请求体</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%83%E6%98%AF%E4%BB%80%E4%B9%88%E3%80%81%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8-4"><span class="toc-number">6.1.</span> <span class="toc-text">它是什么、有什么用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%80%E5%B0%8F%E7%A4%BA%E4%BE%8B-4"><span class="toc-number">6.2.</span> <span class="toc-text">最小示例</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AF%BB%E6%87%82%E8%BF%99%E6%AE%B5%E4%BB%A3%E7%A0%81-4"><span class="toc-number">6.3.</span> <span class="toc-text">读懂这段代码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-DTO-%E4%B8%8E-entity-%E7%9A%84%E5%8C%BA%E5%88%AB"><span class="toc-number">7.</span> <span class="toc-text">6. DTO 与 entity 的区别</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%83%E6%98%AF%E4%BB%80%E4%B9%88%E3%80%81%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8-5"><span class="toc-number">7.1.</span> <span class="toc-text">它是什么、有什么用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%80%E5%B0%8F%E7%A4%BA%E4%BE%8B-5"><span class="toc-number">7.2.</span> <span class="toc-text">最小示例</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AF%BB%E6%87%82%E8%BF%99%E6%AE%B5%E4%BB%A3%E7%A0%81-5"><span class="toc-number">7.3.</span> <span class="toc-text">读懂这段代码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E5%B8%B8%E8%A7%81%E6%B3%A8%E8%A7%A3%E4%B8%8E%E4%BE%9D%E8%B5%96%E6%B3%A8%E5%85%A5"><span class="toc-number">8.</span> <span class="toc-text">7. 常见注解与依赖注入</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%83%E6%98%AF%E4%BB%80%E4%B9%88%E3%80%81%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8-6"><span class="toc-number">8.1.</span> <span class="toc-text">它是什么、有什么用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%80%E5%B0%8F%E7%A4%BA%E4%BE%8B-6"><span class="toc-number">8.2.</span> <span class="toc-text">最小示例</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AF%BB%E6%87%82%E8%BF%99%E6%AE%B5%E4%BB%A3%E7%A0%81-6"><span class="toc-number">8.3.</span> <span class="toc-text">读懂这段代码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-Service%EF%BC%9A%E4%B8%9A%E5%8A%A1%E5%A4%84%E7%90%86"><span class="toc-number">9.</span> <span class="toc-text">8. Service：业务处理</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%83%E6%98%AF%E4%BB%80%E4%B9%88%E3%80%81%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8-7"><span class="toc-number">9.1.</span> <span class="toc-text">它是什么、有什么用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%80%E5%B0%8F%E7%A4%BA%E4%BE%8B-7"><span class="toc-number">9.2.</span> <span class="toc-text">最小示例</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AF%BB%E6%87%82%E8%BF%99%E6%AE%B5%E4%BB%A3%E7%A0%81-7"><span class="toc-number">9.3.</span> <span class="toc-text">读懂这段代码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-Mapper%EF%BC%9A%E7%94%A8-MyBatis-%E7%AE%80%E5%8D%95%E6%9F%A5%E5%BA%93"><span class="toc-number">10.</span> <span class="toc-text">9. Mapper：用 MyBatis 简单查库</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%83%E6%98%AF%E4%BB%80%E4%B9%88%E3%80%81%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8-8"><span class="toc-number">10.1.</span> <span class="toc-text">它是什么、有什么用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%80%E5%B0%8F%E7%A4%BA%E4%BE%8B-8"><span class="toc-number">10.2.</span> <span class="toc-text">最小示例</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AF%BB%E6%87%82%E8%BF%99%E6%AE%B5%E4%BB%A3%E7%A0%81-8"><span class="toc-number">10.3.</span> <span class="toc-text">读懂这段代码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#10-%E9%85%8D%E7%BD%AE%E6%96%87%E4%BB%B6"><span class="toc-number">11.</span> <span class="toc-text">10. 配置文件</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%83%E6%98%AF%E4%BB%80%E4%B9%88%E3%80%81%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8-9"><span class="toc-number">11.1.</span> <span class="toc-text">它是什么、有什么用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%80%E5%B0%8F%E7%A4%BA%E4%BE%8B-9"><span class="toc-number">11.2.</span> <span class="toc-text">最小示例</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AF%BB%E6%87%82%E8%BF%99%E6%AE%B5%E4%BB%A3%E7%A0%81-9"><span class="toc-number">11.3.</span> <span class="toc-text">读懂这段代码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#11-%E5%8F%82%E6%95%B0%E6%A0%A1%E9%AA%8C"><span class="toc-number">12.</span> <span class="toc-text">11. 参数校验</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%83%E6%98%AF%E4%BB%80%E4%B9%88%E3%80%81%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8-10"><span class="toc-number">12.1.</span> <span class="toc-text">它是什么、有什么用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%80%E5%B0%8F%E7%A4%BA%E4%BE%8B-10"><span class="toc-number">12.2.</span> <span class="toc-text">最小示例</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AF%BB%E6%87%82%E8%BF%99%E6%AE%B5%E4%BB%A3%E7%A0%81-10"><span class="toc-number">12.3.</span> <span class="toc-text">读懂这段代码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#12-%E5%B8%B8%E8%A7%81%E5%BC%82%E5%B8%B8%E4%B8%8E%E7%BB%9F%E4%B8%80%E5%93%8D%E5%BA%94"><span class="toc-number">13.</span> <span class="toc-text">12. 常见异常与统一响应</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%83%E6%98%AF%E4%BB%80%E4%B9%88%E3%80%81%E6%9C%89%E4%BB%80%E4%B9%88%E7%94%A8-11"><span class="toc-number">13.1.</span> <span class="toc-text">它是什么、有什么用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%80%E5%B0%8F%E7%A4%BA%E4%BE%8B-11"><span class="toc-number">13.2.</span> <span class="toc-text">最小示例</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AF%BB%E6%87%82%E8%BF%99%E6%AE%B5%E4%BB%A3%E7%A0%81-11"><span class="toc-number">13.3.</span> <span class="toc-text">读懂这段代码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%80%9F%E6%9F%A5%E8%A1%A8%EF%BC%9A%E8%BF%99%E4%BA%9B%E7%9F%A5%E8%AF%86%E5%9C%A8%E9%A1%B9%E7%9B%AE%E4%B8%AD%E9%80%9A%E5%B8%B8%E5%87%BA%E7%8E%B0%E5%9C%A8%E5%93%AA%E9%87%8C"><span class="toc-number">14.</span> <span class="toc-text">速查表：这些知识在项目中通常出现在哪里</span></a></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/08/Springboot%E5%B8%B8%E7%94%A8%E5%9F%BA%E7%A1%80/" title="Spring Boot 常用基础">Spring Boot 常用基础</a><time datetime="2026-12-08T01:04:00.000Z" title="发表于 2026-12-08 09:04:00">2026-12-08</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/08/FastAPI%E5%B8%B8%E7%94%A8%E5%9F%BA%E7%A1%80/" title="FastAPI 常用基础">FastAPI 常用基础</a><time datetime="2026-12-08T01:03:00.000Z" title="发表于 2026-12-08 09:03:00">2026-12-08</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/08/Python%E5%B8%B8%E7%94%A8%E5%9F%BA%E7%A1%80/" title="Python 常用基础">Python 常用基础</a><time datetime="2026-12-08T01:02:00.000Z" title="发表于 2026-12-08 09:02:00">2026-12-08</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/08/Java%E5%B8%B8%E7%94%A8%E5%9F%BA%E7%A1%80/" title="Java 常用基础">Java 常用基础</a><time datetime="2026-12-08T01:01:00.000Z" title="发表于 2026-12-08 09:01:00">2026-12-08</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/08/Vue%E5%B8%B8%E7%94%A8%E5%9F%BA%E7%A1%80/" title="Vue 常用基础">Vue 常用基础</a><time datetime="2026-12-08T01:00:00.000Z" title="发表于 2026-12-08 09:00:00">2026-12-08</time></div></div></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2024 - 2026 By 61飞兔</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 8.1.2</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.5.3</a></span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js"></script><script src="/js/main.js"></script><script src="https://cdn.staticfile.org/vanilla-lazyload/19.1.3/lazyload.iife.min.js"></script><div class="js-pjax"></div><script>
+(function () {
+  var menus = document.getElementById('sidebar-menus')
+  var card = document.querySelector('#aside-content .card-info')
+  if (!menus || !card || menus.dataset.profileIn) return
+  var name = card.querySelector('.author-info-name')
+  var btn = card.querySelector('#card-info-btn')
+  if (name) {
+    var n = name.cloneNode(true)
+    n.className = 'sidebar-author-name'
+    menus.querySelector('.avatar-img').after(n)
+  }
+  if (btn) {
+    var b = btn.cloneNode(true)
+    b.removeAttribute('id')
+    b.className = 'sidebar-follow'
+    menus.querySelector('.site-data').after(b)
+  }
+  menus.dataset.profileIn = '1'
+})()
+</script><script>
+(function () {
+  if (window.scopeSelectBound) return
+  window.scopeSelectBound = 1
+  // 第一项命中即用第二项当选中范围：代码块要跳过行号那一列
+  var SCOPES = [['figure.highlight', 'td.code'], ['table', ''], ['pre', ''], ['blockquote', '']]
+  var block = null, clicked = null, hasClick = false
+  function scope(node) {
+    while (node && node.nodeType === 3) node = node.parentNode
+    if (!node || node.nodeType !== 1 || !node.closest || !node.closest('#article-container')) return null
+    var best = null
+    for (var i = 0; i < SCOPES.length; i++) {
+      var box = node.closest(SCOPES[i][0])
+      if (!box) continue
+      var target = box
+      if (SCOPES[i][1]) {
+        var inner = box.querySelector(SCOPES[i][1])
+        if (inner) target = inner
+      }
+      // 表格里套代码块时取更深的那一层，选中范围跟着光标最近的块走
+      if (!best || best.contains(target)) best = target
+    }
+    return best
+  }
+  document.addEventListener('mousedown', function (e) {
+    hasClick = true
+    clicked = scope(e.target)
+    block = null
+  })
+  document.addEventListener('keydown', function (e) {
+    if (e.keyCode !== 65 || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return
+    var el = document.activeElement
+    if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
+    var sel = window.getSelection()
+    // 点过就用点中的那一块，没点过（纯键盘操作）才看光标当前所在的块
+    var cur = hasClick ? clicked : (sel && sel.rangeCount && scope(sel.anchorNode))
+    if (!cur || cur === block) { block = null; return }
+    var r = document.createRange()
+    r.selectNodeContents(cur)
+    sel.removeAllRanges()
+    sel.addRange(r)
+    block = cur
+    e.preventDefault()
+  }, true)
+})()
+</script><div class="aplayer no-destroy" data-id="9086662585" data-server="netease" data-type="playlist" data-fixed="true" data-autoplay="false" data-order="random" data-mini="true" data-api="https://api.injahow.cn/meting/?server=:server&amp;type=:type&amp;id=:id&amp;r=:r">
+</div><link rel="stylesheet" href="/assets/css/APlayer.min.css" media="print" onload="this.media='all'"><script src="/assets/js/APlayer.min.js"></script><script src="/assets/js/Meting.min.js"></script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="local-search-input"><input placeholder="搜索文章" type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/js/search/local-search.js"></script></div></div></body></html>

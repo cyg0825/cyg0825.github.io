@@ -135,8 +135,8 @@
       <categories>
         <category>学习</category>
         <category>建站</category>
-        <category>问题</category>
         <category>gitee</category>
+        <category>问题</category>
         <category>node.js</category>
       </categories>
       <tags>
@@ -939,7 +939,7 @@ git commit -m &quot;增加了22222222222&quot;   &quot;&quot;里面内容要改�
 <p><img src="/uploads/2024/08/image-112.png"></p>
 <p>如果提示：<code>No such file or directory&nbsp;</code>说明是第一次使用git。</p>
 <p><a href="/2024/07/21/gitee/">Git安装及使用笔记</a>参考里面ssh密钥生成</p>
-<p>ssh -T <a href="mailto:&#103;&#x69;&#x74;&#64;&#103;&#x69;&#x74;&#x68;&#117;&#x62;&#46;&#99;&#x6f;&#109;">git@github.com</a> &#x2F;&#x2F;测试是否成功，successfully已成功，因为在之前已经使用了ssh密钥</p>
+<p>ssh -T <a href="mailto:&#x67;&#x69;&#116;&#x40;&#103;&#x69;&#116;&#x68;&#x75;&#x62;&#46;&#x63;&#111;&#x6d;">git@github.com</a> &#x2F;&#x2F;测试是否成功，successfully已成功，因为在之前已经使用了ssh密钥</p>
 <p><img src="/uploads/2024/08/image-186.png"></p>
 <h3 id="上传到-github"><a href="#上传到-github" class="headerlink" title="上传到 github"></a>上传到 github</h3><p>ssh key肯定要配置好<br>配置根目录下_config.yml中有关deploy的部分</p>
 <p>需要特别注意的地方是，<code>冒号后面必须有一个空格</code>，否则可能会出问题。</p>
@@ -2570,8 +2570,8 @@ git commit -m &quot;增加了22222222222&quot;   &quot;&quot;里面内容要改�
 ]]></content>
       <categories>
         <category>学习</category>
-        <category>uniapp</category>
         <category>前端</category>
+        <category>uniapp</category>
       </categories>
       <tags>
         <tag>uniapp</tag>
@@ -4306,8 +4306,8 @@ git commit -m &quot;增加了22222222222&quot;   &quot;&quot;里面内容要改�
       <categories>
         <category>学习</category>
         <category>系统</category>
-        <category>问题</category>
         <category>java</category>
+        <category>问题</category>
       </categories>
       <tags>
         <tag>java</tag>
@@ -8571,6 +8571,673 @@ deck = 1,1,2,2,3,3,4,4,5,5,6,6,1,1,2,2,3,3,4,4,5,5,6,6
         <tag>美图消消乐</tag>
         <tag>记忆翻牌</tag>
         <tag>JavaScript</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>FastAPI 常用基础</title>
+    <url>/2026/12/08/FastAPI%E5%B8%B8%E7%94%A8%E5%9F%BA%E7%A1%80/</url>
+    <content><![CDATA[<p>围绕”查询商品”这个小场景，讲清一个接口从收到请求到返回 JSON 的路上，代码各自待在哪、负责什么。目标是”看得懂”，不要求会写完整工程。</p>
+<h2 id="目录"><a href="#目录" class="headerlink" title="目录"></a>目录</h2><ol>
+<li>常见目录分层：每个文件放什么</li>
+<li>一次请求的流转（一行箭头）</li>
+<li>应用入口 main.py 与 APIRouter</li>
+<li>路由、GET &#x2F; POST、路径参数与查询参数</li>
+<li>请求体与 Pydantic schema 校验</li>
+<li>schema 与数据库 model 的区别</li>
+<li>Depends 与数据库会话</li>
+<li>简单数据库查询（crud）</li>
+<li>HTTPException：主动报错</li>
+<li>service：把步骤串起来</li>
+<li>响应模型 response_model</li>
+<li>配置 settings</li>
+</ol>
+<hr>
+<h2 id="1-常见目录分层：每个文件放什么"><a href="#1-常见目录分层：每个文件放什么" class="headerlink" title="1. 常见目录分层：每个文件放什么"></a>1. 常见目录分层：每个文件放什么</h2><h3 id="它是什么、有什么用"><a href="#它是什么、有什么用" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>项目通常把不同职责放进不同文件，这样找代码快。这是一种常见分层方式，不是 FastAPI 强制的目录结构，也不必硬套 Java 里的 Controller &#x2F; Mapper 那些名字。</p>
+<h3 id="最小示例"><a href="#最小示例" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight text"><table><tr><td class="code"><pre><span class="line">fastapi-app/</span><br><span class="line">├── main.py       # 创建 app、装配置、注册路由</span><br><span class="line">├── routers/      # 定义接口路径，收参数、转交结果</span><br><span class="line">├── services/     # 业务处理：规则与步骤</span><br><span class="line">├── crud/         # 只管数据库读写（也叫 repositories）</span><br><span class="line">├── models.py     # 数据库表的定义（SQLAlchemy）</span><br><span class="line">├── schemas.py    # 请求和响应数据的样子（Pydantic）</span><br><span class="line">└── settings.py   # 端口、地址等配置</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码"><a href="#读懂这段代码" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>看到一个新接口，通常去 <code>routers</code> 找路径，再顺着它调用的 <code>service</code>、<code>crud</code> 往下读。目录名只是习惯，不同项目可能叫 <code>api</code>、<code>repositories</code>，按注释判断职责即可。</p>
+<h2 id="2-一次请求的流转（一行箭头）"><a href="#2-一次请求的流转（一行箭头）" class="headerlink" title="2. 一次请求的流转（一行箭头）"></a>2. 一次请求的流转（一行箭头）</h2><h3 id="它是什么、有什么用-1"><a href="#它是什么、有什么用-1" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>把分层串成一条线，读代码时就知道自己站在哪一步。记住这一行，大部分接口都是这个走向。</p>
+<h3 id="最小示例-1"><a href="#最小示例-1" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight text"><table><tr><td class="code"><pre><span class="line">浏览器请求 → routers 接参数 → schemas 校验 → service 处理</span><br><span class="line">→ crud 查 models 对应的表 → 数据库 → 结果按 schemas 转成 JSON → 浏览器</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-1"><a href="#读懂这段代码-1" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>箭头只是常见写法：有的项目跳过 service，有的校验发生在 schema 里。看不懂某段代码时，先问它”在这条线的哪一段”。</p>
+<h2 id="3-应用入口-main-py-与-APIRouter"><a href="#3-应用入口-main-py-与-APIRouter" class="headerlink" title="3. 应用入口 main.py 与 APIRouter"></a>3. 应用入口 main.py 与 APIRouter</h2><h3 id="它是什么、有什么用-2"><a href="#它是什么、有什么用-2" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p><code>app</code> 是整个服务的入口，服务启动时先找到它。<code>APIRouter</code>（路由分组）像一抽屉接口，<code>prefix</code> 给这一组路径统一加前缀，<code>include_router</code> 把抽屉装到 <code>app</code> 上。</p>
+<h3 id="最小示例-2"><a href="#最小示例-2" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="keyword">from</span> fastapi <span class="keyword">import</span> FastAPI, APIRouter</span><br><span class="line"></span><br><span class="line">app = FastAPI()</span><br><span class="line">router = APIRouter(prefix=<span class="string">&quot;/api/products&quot;</span>)</span><br><span class="line">app.include_router(router)</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-2"><a href="#读懂这段代码-2" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>最后访问商品接口的网址会以 <code>/api/products</code> 开头；新增一组接口，通常是新建一个 router 再装进来。</p>
+<h2 id="4-路由、GET-POST、路径参数与查询参数"><a href="#4-路由、GET-POST、路径参数与查询参数" class="headerlink" title="4. 路由、GET &#x2F; POST、路径参数与查询参数"></a>4. 路由、GET &#x2F; POST、路径参数与查询参数</h2><h3 id="它是什么、有什么用-3"><a href="#它是什么、有什么用-3" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p><code>@router.get</code> 这类装饰器把普通函数变成可访问的接口。路径里用 <code>{}</code> 包的是路径参数（写在网址里），函数里其他参数是查询参数（写在 <code>?</code> 后面）；GET 常用来取数据，POST 常用来提交改动。</p>
+<h3 id="最小示例-3"><a href="#最小示例-3" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="meta">@router.get(<span class="params"><span class="string">&quot;/&#123;product_id&#125;&quot;</span></span>)</span></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">get_product</span>(<span class="params">product_id: <span class="built_in">int</span>, keyword: <span class="built_in">str</span> = <span class="string">&quot;&quot;</span></span>):</span><br><span class="line">    <span class="keyword">return</span> &#123;<span class="string">&quot;id&quot;</span>: product_id, <span class="string">&quot;keyword&quot;</span>: keyword&#125;</span><br><span class="line"></span><br><span class="line"><span class="meta">@router.post(<span class="params"><span class="string">&quot;/&#123;product_id&#125;/stock&quot;</span></span>)</span></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">add_stock</span>(<span class="params">product_id: <span class="built_in">int</span>, count: <span class="built_in">int</span> = <span class="number">1</span></span>):</span><br><span class="line">    <span class="keyword">return</span> &#123;<span class="string">&quot;id&quot;</span>: product_id, <span class="string">&quot;added&quot;</span>: count&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-3"><a href="#读懂这段代码-3" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>请求 <code>/api/products/3?keyword=键盘</code> 会调用第一个函数，返回 <code>{&quot;id&quot;: 3, &quot;keyword&quot;: &quot;键盘&quot;}</code>。有些接口写成 <code>async def</code>，这里只需知道它是另一种函数写法，同样能当接口，不必研究并发。</p>
+<h2 id="5-请求体与-Pydantic-schema-校验"><a href="#5-请求体与-Pydantic-schema-校验" class="headerlink" title="5. 请求体与 Pydantic schema 校验"></a>5. 请求体与 Pydantic schema 校验</h2><h3 id="它是什么、有什么用-4"><a href="#它是什么、有什么用-4" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>请求体是 POST 时放在请求内容里的数据，不是网址里的参数。Pydantic 的 <code>BaseModel</code> 用来声明”数据该长什么样”，FastAPI 会先按它检查，不合法就直接报错，函数不会执行。</p>
+<h3 id="最小示例-4"><a href="#最小示例-4" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="keyword">from</span> pydantic <span class="keyword">import</span> BaseModel</span><br><span class="line"></span><br><span class="line"><span class="keyword">class</span> <span class="title class_">ProductCreate</span>(<span class="title class_ inherited__">BaseModel</span>):</span><br><span class="line">    name: <span class="built_in">str</span></span><br><span class="line">    price: <span class="built_in">float</span></span><br><span class="line"></span><br><span class="line"><span class="meta">@router.post(<span class="params"><span class="string">&quot;&quot;</span></span>)</span></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">create_product</span>(<span class="params">payload: ProductCreate</span>):</span><br><span class="line">    <span class="keyword">return</span> payload.name</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-4"><a href="#读懂这段代码-4" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>payload</code> 是已经校验过的请求体，<code>payload.name</code> 直接取字段。缺 <code>price</code> 或把价格写成文字，FastAPI 会在进入函数前返回错误。</p>
+<h2 id="6-schema-与数据库-model-的区别"><a href="#6-schema-与数据库-model-的区别" class="headerlink" title="6. schema 与数据库 model 的区别"></a>6. schema 与数据库 model 的区别</h2><h3 id="它是什么、有什么用-5"><a href="#它是什么、有什么用-5" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>两者都像”数据表长什么样”，但管的事不同：model 管数据库里存什么，schema 管接口对外给什么。所以数据库里可以有不想暴露的列（比如成本价）。</p>
+<h3 id="最小示例-5"><a href="#最小示例-5" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="comment"># models.py（数据库表）</span></span><br><span class="line"><span class="keyword">class</span> <span class="title class_">Product</span>(<span class="title class_ inherited__">Base</span>):</span><br><span class="line">    <span class="built_in">id</span> = Column(Integer, primary_key=<span class="literal">True</span>)</span><br><span class="line">    name = Column(String)</span><br><span class="line">    cost = Column(Float)</span><br><span class="line"></span><br><span class="line"><span class="comment"># schemas.py（接口数据）</span></span><br><span class="line"><span class="keyword">class</span> <span class="title class_">ProductOut</span>(<span class="title class_ inherited__">BaseModel</span>):</span><br><span class="line">    <span class="built_in">id</span>: <span class="built_in">int</span></span><br><span class="line">    name: <span class="built_in">str</span></span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-5"><a href="#读懂这段代码-5" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>Base</code>、<code>Column</code> 来自 SQLAlchemy，这种用 Python 类表示数据库表的写法叫 ORM。<code>Product</code> 有 <code>cost</code>，<code>ProductOut</code> 没有，接口就不会把成本价带出去。</p>
+<h2 id="7-Depends-与数据库会话"><a href="#7-Depends-与数据库会话" class="headerlink" title="7. Depends 与数据库会话"></a>7. Depends 与数据库会话</h2><h3 id="它是什么、有什么用-6"><a href="#它是什么、有什么用-6" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>数据库会话（Session）是和数据库打交道的通道。<code>Depends</code> 意思是”先帮我调用这个函数，把结果传进来”，常用来统一准备和关闭会话，路由不用自己管开关。</p>
+<h3 id="最小示例-6"><a href="#最小示例-6" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">get_db</span>():</span><br><span class="line">    db = SessionLocal()</span><br><span class="line">    <span class="keyword">try</span>:</span><br><span class="line">        <span class="keyword">yield</span> db</span><br><span class="line">    <span class="keyword">finally</span>:</span><br><span class="line">        db.close()</span><br><span class="line"></span><br><span class="line"><span class="meta">@router.get(<span class="params"><span class="string">&quot;/&#123;product_id&#125;&quot;</span></span>)</span></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">get_product</span>(<span class="params">product_id: <span class="built_in">int</span>, db: Session = Depends(<span class="params">get_db</span>)</span>):</span><br><span class="line">    ...</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-6"><a href="#读懂这段代码-6" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>yield</code> 表示”先把 db 交给接口用，接口结束后再回来执行 close”。于是每个接口都拿到一个干净的会话，用完自动关掉。</p>
+<h2 id="8-简单数据库查询（crud）"><a href="#8-简单数据库查询（crud）" class="headerlink" title="8. 简单数据库查询（crud）"></a>8. 简单数据库查询（crud）</h2><h3 id="它是什么、有什么用-7"><a href="#它是什么、有什么用-7" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>crud（也叫 repositories）只放数据库读写，不放业务规则。这样查库的写法集中在一处，service 调它就行，不用关心 SQL 怎么拼。</p>
+<h3 id="最小示例-7"><a href="#最小示例-7" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">get_product</span>(<span class="params">db: Session, product_id: <span class="built_in">int</span></span>):</span><br><span class="line">    <span class="keyword">return</span> db.query(Product).<span class="built_in">filter</span>(Product.<span class="built_in">id</span> == product_id).first()</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-7"><a href="#读懂这段代码-7" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>query(Product)</code> 表示查 <code>products</code> 表，<code>filter</code> 是条件，<code>first()</code> 取第一条；查不到时返回 <code>None</code>（Python 里的”没有值”）。</p>
+<h2 id="9-HTTPException：主动报错"><a href="#9-HTTPException：主动报错" class="headerlink" title="9. HTTPException：主动报错"></a>9. HTTPException：主动报错</h2><h3 id="它是什么、有什么用-8"><a href="#它是什么、有什么用-8" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>遇到”商品不存在”这类情况，代码可以主动抛出一个 HTTP 错误。FastAPI 会把它变成带状态码的 JSON 响应，不用自己拼错误格式。</p>
+<h3 id="最小示例-8"><a href="#最小示例-8" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="keyword">from</span> fastapi <span class="keyword">import</span> HTTPException</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> product <span class="keyword">is</span> <span class="literal">None</span>:</span><br><span class="line">    <span class="keyword">raise</span> HTTPException(status_code=<span class="number">404</span>, detail=<span class="string">&quot;商品不存在&quot;</span>)</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-8"><a href="#读懂这段代码-8" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>404</code> 表示”找不到”，<code>detail</code> 是给调用者看的原因。前端收到这个状态码，就知道该显示提示而不是正常数据。</p>
+<h2 id="10-service：把步骤串起来"><a href="#10-service：把步骤串起来" class="headerlink" title="10. service：把步骤串起来"></a>10. service：把步骤串起来</h2><h3 id="它是什么、有什么用-9"><a href="#它是什么、有什么用-9" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>service 放业务处理：先做什么、后做什么、什么情况算错。路由只负责接参数和交结果，规则变化时通常改这里。</p>
+<h3 id="最小示例-9"><a href="#最小示例-9" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">get_product_detail</span>(<span class="params">db: Session, product_id: <span class="built_in">int</span></span>):</span><br><span class="line">    product = crud.get_product(db, product_id)</span><br><span class="line">    <span class="keyword">if</span> product <span class="keyword">is</span> <span class="literal">None</span>:</span><br><span class="line">        <span class="keyword">raise</span> HTTPException(status_code=<span class="number">404</span>, detail=<span class="string">&quot;商品不存在&quot;</span>)</span><br><span class="line">    <span class="keyword">return</span> product</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-9"><a href="#读懂这段代码-9" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>这三步就是一次”查询商品”的完整业务：查库 → 查不到报错 → 查到就返回。路由里只需要一行调用它。</p>
+<h2 id="11-响应模型-response-model"><a href="#11-响应模型-response-model" class="headerlink" title="11. 响应模型 response_model"></a>11. 响应模型 response_model</h2><h3 id="它是什么、有什么用-10"><a href="#它是什么、有什么用-10" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p><code>response_model</code> 规定接口对外返回的字段，用第 6 点里的 schema 来声明。这样能挡住不该暴露的列，也能让返回格式稳定。</p>
+<h3 id="最小示例-10"><a href="#最小示例-10" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="meta">@router.get(<span class="params"><span class="string">&quot;/&#123;product_id&#125;&quot;</span>, response_model=ProductOut</span>)</span></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">get_product</span>(<span class="params">product_id: <span class="built_in">int</span>, db: Session = Depends(<span class="params">get_db</span>)</span>):</span><br><span class="line">    <span class="keyword">return</span> service.get_product_detail(db, product_id)</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-10"><a href="#读懂这段代码-10" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>函数返回的是数据库对象，但 FastAPI 会按 <code>ProductOut</code> 过滤成 <code>id</code>、<code>name</code> 两个字段再转成 JSON，所以 <code>cost</code> 不会出现在响应里。</p>
+<h2 id="12-配置-settings"><a href="#12-配置-settings" class="headerlink" title="12. 配置 settings"></a>12. 配置 settings</h2><h3 id="它是什么、有什么用-11"><a href="#它是什么、有什么用-11" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>配置是放在代码外面的可调值，比如端口、数据库地址、密钥。改 <code>.env</code> 文件就能改值，不用翻代码找。</p>
+<h3 id="最小示例-11"><a href="#最小示例-11" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="keyword">from</span> pydantic_settings <span class="keyword">import</span> BaseSettings</span><br><span class="line"></span><br><span class="line"><span class="keyword">class</span> <span class="title class_">Settings</span>(<span class="title class_ inherited__">BaseSettings</span>):</span><br><span class="line">    host: <span class="built_in">str</span> = <span class="string">&quot;0.0.0.0&quot;</span></span><br><span class="line">    port: <span class="built_in">int</span> = <span class="number">9091</span></span><br><span class="line"></span><br><span class="line">settings = Settings()</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-11"><a href="#读懂这段代码-11" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>其他文件写 <code>from settings import settings</code> 就能拿到这些值。看到 <code>settings.port</code> 这类写法，知道它读的是配置，不是写死的数字。</p>
+<hr>
+<h2 id="速查表：这些知识在项目中通常出现在哪里"><a href="#速查表：这些知识在项目中通常出现在哪里" class="headerlink" title="速查表：这些知识在项目中通常出现在哪里"></a>速查表：这些知识在项目中通常出现在哪里</h2><table>
+<thead>
+<tr>
+<th>知识点</th>
+<th>常见位置</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>目录分层</td>
+<td>刚接手项目时，先扫一遍文件职责</td>
+</tr>
+<tr>
+<td>请求流转</td>
+<td>排查接口问题时，按箭头逐段定位</td>
+</tr>
+<tr>
+<td>main.py &#x2F; APIRouter</td>
+<td>服务入口、路由分组装配</td>
+</tr>
+<tr>
+<td>路由与参数</td>
+<td><code>routers/</code> 里的 <code>@router.get/post</code></td>
+</tr>
+<tr>
+<td>schema 校验</td>
+<td><code>schemas.py</code>，POST 的请求体类型</td>
+</tr>
+<tr>
+<td>schema 与 model</td>
+<td>对比 <code>schemas.py</code> 和 <code>models.py</code> 的字段</td>
+</tr>
+<tr>
+<td>Depends &#x2F; 会话</td>
+<td><code>get_db</code> 之类的函数，接口参数里的 <code>Depends(...)</code></td>
+</tr>
+<tr>
+<td>crud 查询</td>
+<td><code>crud/</code>，<code>db.query(...)</code> 那几行</td>
+</tr>
+<tr>
+<td>HTTPException</td>
+<td>service 或路由里”找不到 &#x2F; 没权限”的分支</td>
+</tr>
+<tr>
+<td>service 业务</td>
+<td><code>services/</code>，多个步骤的先后顺序</td>
+</tr>
+<tr>
+<td>response_model</td>
+<td>路由装饰器上的 <code>response_model=...</code></td>
+</tr>
+<tr>
+<td>配置 settings</td>
+<td><code>settings.py</code>，以及读 <code>.env</code> 的地方</td>
+</tr>
+</tbody></table>
+]]></content>
+      <categories>
+        <category>学习</category>
+        <category>fastapi</category>
+      </categories>
+      <tags>
+        <tag>fastapi</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>Java 常用基础</title>
+    <url>/2026/12/08/Java%E5%B8%B8%E7%94%A8%E5%9F%BA%E7%A1%80/</url>
+    <content><![CDATA[<p>用大白话讲读常见 Java 项目代码时最基础的写法。目标只是”看得懂”，不要求会背、会写完整工程。</p>
+<h2 id="目录"><a href="#目录" class="headerlink" title="目录"></a>目录</h2><ol>
+<li>程序入口与输出</li>
+<li>变量和常用类型</li>
+<li>字符串</li>
+<li>条件判断</li>
+<li>循环</li>
+<li>方法</li>
+<li>数组与 List</li>
+<li>Map</li>
+<li>类与对象</li>
+<li>null（没有值）</li>
+<li>异常（try &#x2F; catch）</li>
+<li>包与 import</li>
+</ol>
+<hr>
+<h2 id="1-程序入口与输出"><a href="#1-程序入口与输出" class="headerlink" title="1. 程序入口与输出"></a>1. 程序入口与输出</h2><h3 id="它是什么、有什么用"><a href="#它是什么、有什么用" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>Java 程序从 <code>main</code> 方法开始跑，<code>System.out.println</code> 把结果显示在控制台，用来看程序算出了什么。代码写在 <code>class</code>（类，先理解为代码的容器）的大括号里，第 9 点细讲。</p>
+<h3 id="最小示例"><a href="#最小示例" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight java"><table><tr><td class="code"><pre><span class="line"><span class="keyword">public</span> <span class="keyword">class</span> <span class="title class_">Main</span> &#123;</span><br><span class="line">    <span class="keyword">public</span> <span class="keyword">static</span> <span class="type">void</span> <span class="title function_">main</span><span class="params">(String[] args)</span> &#123;</span><br><span class="line">        System.out.println(<span class="string">&quot;订单已付款&quot;</span>);</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码"><a href="#读懂这段代码" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>public static void main(String[] args)</code> 是固定的入口写法，先照着写，不用深究每个词。程序启动后会打印一行”订单已付款”。</p>
+<h2 id="2-变量和常用类型"><a href="#2-变量和常用类型" class="headerlink" title="2. 变量和常用类型"></a>2. 变量和常用类型</h2><h3 id="它是什么、有什么用-1"><a href="#它是什么、有什么用-1" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>变量就是给值起名字，方便后面反复用。Java 要求变量名前先写类型（值的种类），常见有整数 <code>int</code>、小数 <code>double</code>、真假 <code>boolean</code>、文字 <code>String</code>。</p>
+<h3 id="最小示例-1"><a href="#最小示例-1" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight java"><table><tr><td class="code"><pre><span class="line"><span class="type">String</span> <span class="variable">name</span> <span class="operator">=</span> <span class="string">&quot;小明&quot;</span>;</span><br><span class="line"><span class="type">int</span> <span class="variable">age</span> <span class="operator">=</span> <span class="number">18</span>;</span><br><span class="line"><span class="type">double</span> <span class="variable">price</span> <span class="operator">=</span> <span class="number">19.9</span>;</span><br><span class="line"><span class="type">boolean</span> <span class="variable">paid</span> <span class="operator">=</span> <span class="literal">true</span>;</span><br><span class="line">System.out.println(name + <span class="string">&quot; &quot;</span> + age);</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-1"><a href="#读懂这段代码-1" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>=</code> 是”把右边的值装进左边的名字”，不是数学里的等于。最后一行把姓名和年龄拼在一起打印，<code>boolean</code> 只有 <code>true</code> &#x2F; <code>false</code> 两种值。</p>
+<h2 id="3-字符串"><a href="#3-字符串" class="headerlink" title="3. 字符串"></a>3. 字符串</h2><h3 id="它是什么、有什么用-2"><a href="#它是什么、有什么用-2" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>字符串是一段文字，用引号包起来，常用来放姓名、订单号、状态。文字拼接用 <code>+</code>，比较两段文字内容是否一样要用 <code>equals</code>，不要用 <code>==</code>。</p>
+<h3 id="最小示例-2"><a href="#最小示例-2" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight java"><table><tr><td class="code"><pre><span class="line"><span class="type">String</span> <span class="variable">name</span> <span class="operator">=</span> <span class="string">&quot;小明&quot;</span>;</span><br><span class="line"><span class="type">String</span> <span class="variable">orderNo</span> <span class="operator">=</span> <span class="string">&quot;DA2026001&quot;</span>;</span><br><span class="line">System.out.println(<span class="string">&quot;你好，&quot;</span> + name);</span><br><span class="line">System.out.println(orderNo.length());</span><br><span class="line"><span class="type">boolean</span> <span class="variable">same</span> <span class="operator">=</span> name.equals(<span class="string">&quot;小明&quot;</span>);</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-2"><a href="#读懂这段代码-2" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>+</code> 把两段文字接起来；<code>length()</code> 得到字符个数；<code>equals</code> 比的是内容，这里返回 <code>true</code>。以后见到 <code>==</code> 比文字，要警觉它可能不是比内容。</p>
+<h2 id="4-条件判断"><a href="#4-条件判断" class="headerlink" title="4. 条件判断"></a>4. 条件判断</h2><h3 id="它是什么、有什么用-3"><a href="#它是什么、有什么用-3" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p><code>if</code> 表示”如果条件成立就做这件事”，<code>else</code> 表示”否则做另一件”。项目里常用来检查状态、校验参数。条件写在圆括号里。</p>
+<h3 id="最小示例-3"><a href="#最小示例-3" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight java"><table><tr><td class="code"><pre><span class="line"><span class="type">String</span> <span class="variable">status</span> <span class="operator">=</span> <span class="string">&quot;已发货&quot;</span>;</span><br><span class="line"><span class="keyword">if</span> (<span class="string">&quot;已发货&quot;</span>.equals(status)) &#123;</span><br><span class="line">    System.out.println(<span class="string">&quot;可以确认收货&quot;</span>);</span><br><span class="line">&#125; <span class="keyword">else</span> &#123;</span><br><span class="line">    System.out.println(<span class="string">&quot;请再等等&quot;</span>);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-3"><a href="#读懂这段代码-3" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>条件成立就执行 <code>if</code> 大括号里的那行，否则执行 <code>else</code> 里的。把确定的值写在 <code>equals</code> 前面是常见写法，比较稳。</p>
+<h2 id="5-循环"><a href="#5-循环" class="headerlink" title="5. 循环"></a>5. 循环</h2><h3 id="它是什么、有什么用-4"><a href="#它是什么、有什么用-4" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>循环让同一段代码重复执行。<code>for</code> 最常见，三块内容用分号隔开：从哪开始、到哪结束、每次怎么变。</p>
+<h3 id="最小示例-4"><a href="#最小示例-4" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight java"><table><tr><td class="code"><pre><span class="line"><span class="keyword">for</span> (<span class="type">int</span> <span class="variable">i</span> <span class="operator">=</span> <span class="number">0</span>; i &lt; <span class="number">3</span>; i++) &#123;</span><br><span class="line">    System.out.println(<span class="string">&quot;第 &quot;</span> + i + <span class="string">&quot; 笔订单&quot;</span>);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-4"><a href="#读懂这段代码-4" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>i</code> 从 0 开始，每次加 1（<code>i++</code>），只要 <code>i &lt; 3</code> 就继续，所以打印第 0、1、2 三行。另一种”逐个取元素”的 for 写法放在第 7 点说。</p>
+<h2 id="6-方法"><a href="#6-方法" class="headerlink" title="6. 方法"></a>6. 方法</h2><h3 id="它是什么、有什么用-5"><a href="#它是什么、有什么用-5" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>方法就是给一段代码起个名字，需要时调用它，避免重复写。参数 &#x3D; 调用时传进去的数据，返回值 &#x3D; 方法算完交出来的结果；<code>void</code> 表示不返回东西。</p>
+<h3 id="最小示例-5"><a href="#最小示例-5" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight java"><table><tr><td class="code"><pre><span class="line"><span class="keyword">public</span> <span class="keyword">static</span> <span class="type">double</span> <span class="title function_">priceWithTax</span><span class="params">(<span class="type">double</span> price)</span> &#123;</span><br><span class="line">    <span class="keyword">return</span> price * <span class="number">1.1</span>;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// 在 main 里调用：System.out.println(priceWithTax(100));</span></span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-5"><a href="#读懂这段代码-5" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>double price</code> 是参数，<code>return</code> 把结果交回去。调用时传进 100，得到 110.0。方法名前面的 <code>public static</code> 先当固定写法看待。</p>
+<h2 id="7-数组与-List"><a href="#7-数组与-List" class="headerlink" title="7. 数组与 List"></a>7. 数组与 List</h2><h3 id="它是什么、有什么用-6"><a href="#它是什么、有什么用-6" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>数组存固定个数的一组值，用下标（从 0 开始的位置）取某一项。<code>List</code> 像能变长的数组，项目里更常用；<code>&lt;String&gt;</code> 是泛型，表示里面只放文字。</p>
+<h3 id="最小示例-6"><a href="#最小示例-6" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight java"><table><tr><td class="code"><pre><span class="line"><span class="keyword">import</span> java.util.ArrayList;</span><br><span class="line"><span class="keyword">import</span> java.util.List;</span><br><span class="line"></span><br><span class="line"><span class="type">List</span>&lt;String&gt; <span class="variable">items</span> <span class="operator">=</span> <span class="keyword">new</span> <span class="title class_">ArrayList</span>&lt;&gt;();</span><br><span class="line">items.add(<span class="string">&quot;键盘&quot;</span>);</span><br><span class="line">System.out.println(items.get(<span class="number">0</span>));</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-6"><a href="#读懂这段代码-6" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>add</code> 往末尾加一项，<code>get(0)</code> 取第一项”键盘”，<code>size()</code> 可以数个数。开头两行 <code>import</code> 是去哪找到 <code>List</code>，第 12 点讲。</p>
+<h2 id="8-Map"><a href="#8-Map" class="headerlink" title="8. Map"></a>8. Map</h2><h3 id="它是什么、有什么用-7"><a href="#它是什么、有什么用-7" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>Map 用”键 -&gt; 值”存数据，按名字取值，比记位置好懂。<code>HashMap</code> 是常用的一种实现，适合表示一条有字段的记录，比如订单编号、状态。</p>
+<h3 id="最小示例-7"><a href="#最小示例-7" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight java"><table><tr><td class="code"><pre><span class="line"><span class="keyword">import</span> java.util.HashMap;</span><br><span class="line"><span class="keyword">import</span> java.util.Map;</span><br><span class="line"></span><br><span class="line"><span class="type">Map</span>&lt;String, String&gt; <span class="variable">order</span> <span class="operator">=</span> <span class="keyword">new</span> <span class="title class_">HashMap</span>&lt;&gt;();</span><br><span class="line">order.put(<span class="string">&quot;no&quot;</span>, <span class="string">&quot;DA2026001&quot;</span>);</span><br><span class="line">System.out.println(order.get(<span class="string">&quot;no&quot;</span>));</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-7"><a href="#读懂这段代码-7" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>put</code> 存入一对，<code>get(&quot;no&quot;)</code> 按键取到 <code>DA2026001</code>。两个 <code>&lt;String&gt;</code> 分别说明键和值都是文字。</p>
+<h2 id="9-类与对象"><a href="#9-类与对象" class="headerlink" title="9. 类与对象"></a>9. 类与对象</h2><h3 id="它是什么、有什么用-8"><a href="#它是什么、有什么用-8" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>类（class）是”图纸”，对象是按图纸造出来的具体东西。类里放字段（对象身上存的数据）和方法（对象能做的动作），用 <code>new</code> 造出对象。</p>
+<h3 id="最小示例-8"><a href="#最小示例-8" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight java"><table><tr><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">Product</span> &#123;</span><br><span class="line">    String name;</span><br><span class="line">    Product(String name) &#123; <span class="built_in">this</span>.name = name; &#125;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="type">Product</span> <span class="variable">p</span> <span class="operator">=</span> <span class="keyword">new</span> <span class="title class_">Product</span>(<span class="string">&quot;办公显示器&quot;</span>);</span><br><span class="line">System.out.println(p.name);</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-8"><a href="#读懂这段代码-8" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>Product(String name)</code> 是构造方法，<code>new</code> 时自动运行，把传进来的名字放进字段；<code>this.name</code> 指对象自己的字段。最后打印 <code>办公显示器</code>。</p>
+<h2 id="10-null（没有值）"><a href="#10-null（没有值）" class="headerlink" title="10. null（没有值）"></a>10. null（没有值）</h2><h3 id="它是什么、有什么用-9"><a href="#它是什么、有什么用-9" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p><code>null</code> 表示”没指向任何对象”，也就是空。像 <code>String</code>、List、对象这类变量可以是 <code>null</code>；查不到数据时项目里常返回它。用 <code>== null</code> 判断。</p>
+<h3 id="最小示例-9"><a href="#最小示例-9" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight java"><table><tr><td class="code"><pre><span class="line"><span class="type">Product</span> <span class="variable">p</span> <span class="operator">=</span> <span class="literal">null</span>;</span><br><span class="line"><span class="keyword">if</span> (p == <span class="literal">null</span>) &#123;</span><br><span class="line">    System.out.println(<span class="string">&quot;没有这件商品&quot;</span>);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-9"><a href="#读懂这段代码-9" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>p</code> 没有指向任何对象，所以 <code>p == null</code> 成立，打印提示。如果这时直接写 <code>p.name</code>，程序会出错。</p>
+<h2 id="11-异常（try-catch）"><a href="#11-异常（try-catch）" class="headerlink" title="11. 异常（try &#x2F; catch）"></a>11. 异常（try &#x2F; catch）</h2><h3 id="它是什么、有什么用-10"><a href="#它是什么、有什么用-10" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>异常就是程序运行时出错。<code>try / catch</code> 让程序”出错也不崩”，转去执行兜底代码。项目里常包在文件读取、格式转换这类可能失败的地方。</p>
+<h3 id="最小示例-10"><a href="#最小示例-10" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight java"><table><tr><td class="code"><pre><span class="line"><span class="keyword">try</span> &#123;</span><br><span class="line">    <span class="type">int</span> <span class="variable">n</span> <span class="operator">=</span> Integer.parseInt(<span class="string">&quot;abc&quot;</span>);</span><br><span class="line">&#125; <span class="keyword">catch</span> (NumberFormatException e) &#123;</span><br><span class="line">    System.out.println(<span class="string">&quot;不是数字&quot;</span>);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-10"><a href="#读懂这段代码-10" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>parseInt</code> 想把文字转成数字，”abc” 转不了会出错；<code>catch</code> 接住这个错并打印提示，程序继续跑。<code>NumberFormatException</code> 是一种”格式不对”的错误。</p>
+<h2 id="12-包与-import"><a href="#12-包与-import" class="headerlink" title="12. 包与 import"></a>12. 包与 import</h2><h3 id="它是什么、有什么用-11"><a href="#它是什么、有什么用-11" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>包（package）像文件夹，把类分门别类；<code>import</code> 把别的包里的类拿过来用，这样就能直接写短名字，不用每次写完整路径。</p>
+<h3 id="最小示例-11"><a href="#最小示例-11" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight java"><table><tr><td class="code"><pre><span class="line"><span class="keyword">package</span> com.example.shop;</span><br><span class="line"></span><br><span class="line"><span class="keyword">import</span> java.util.List;</span><br><span class="line"></span><br><span class="line"><span class="keyword">public</span> <span class="keyword">class</span> <span class="title class_">OrderService</span> &#123;</span><br><span class="line">    List&lt;String&gt; items;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-11"><a href="#读懂这段代码-11" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>第一行说明这个文件属于 <code>com.example.shop</code> 包；有了 <code>import java.util.List</code>，下面就能直接写 <code>List</code>。看到 <code>import</code> 时，理解为”从哪拿这个类”。</p>
+<hr>
+<h2 id="速查表：这些知识在项目中通常出现在哪里"><a href="#速查表：这些知识在项目中通常出现在哪里" class="headerlink" title="速查表：这些知识在项目中通常出现在哪里"></a>速查表：这些知识在项目中通常出现在哪里</h2><table>
+<thead>
+<tr>
+<th>知识点</th>
+<th>常见位置</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>程序入口与输出</td>
+<td><code>main</code> 方法、启动类、调试时的打印</td>
+</tr>
+<tr>
+<td>变量和类型</td>
+<td>方法里接住参数、临时保存结果</td>
+</tr>
+<tr>
+<td>字符串</td>
+<td>姓名、订单号、状态的拼接与比较</td>
+</tr>
+<tr>
+<td>条件判断</td>
+<td>校验参数、按状态走不同分支</td>
+</tr>
+<tr>
+<td>循环</td>
+<td>逐条处理订单、批量组装数据</td>
+</tr>
+<tr>
+<td>方法</td>
+<td>service &#x2F; util 类里一个个动作</td>
+</tr>
+<tr>
+<td>数组与 List</td>
+<td>多条查询结果、页面列表数据</td>
+</tr>
+<tr>
+<td>Map</td>
+<td>一条记录的字段、接口返回的对象</td>
+</tr>
+<tr>
+<td>类与对象</td>
+<td>entity &#x2F; dto &#x2F; service 各类定义</td>
+</tr>
+<tr>
+<td>null</td>
+<td>查询无结果、可选字段</td>
+</tr>
+<tr>
+<td>异常</td>
+<td><code>try / catch</code> 包住解析、外部调用</td>
+</tr>
+<tr>
+<td>包与 import</td>
+<td>每个 <code>.java</code> 文件开头</td>
+</tr>
+</tbody></table>
+]]></content>
+      <categories>
+        <category>学习</category>
+        <category>java</category>
+      </categories>
+      <tags>
+        <tag>java</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>Python 常用基础</title>
+    <url>/2026/12/08/Python%E5%B8%B8%E7%94%A8%E5%9F%BA%E7%A1%80/</url>
+    <content><![CDATA[<p>用大白话讲读项目代码时最常见的基础写法。目标只是”看得懂”，不要求会背、会写。</p>
+<h2 id="目录"><a href="#目录" class="headerlink" title="目录"></a>目录</h2><ol>
+<li>缩进和输出（print）</li>
+<li>变量和常用类型</li>
+<li>字符串</li>
+<li>列表</li>
+<li>字典</li>
+<li>条件判断（if &#x2F; else）</li>
+<li>循环（for）</li>
+<li>函数</li>
+<li>None（没有值）</li>
+<li>异常（try &#x2F; except）</li>
+<li>模块与 import</li>
+<li>类与对象</li>
+</ol>
+<hr>
+<h2 id="1-缩进和输出（print）"><a href="#1-缩进和输出（print）" class="headerlink" title="1. 缩进和输出（print）"></a>1. 缩进和输出（print）</h2><h3 id="它是什么、有什么用"><a href="#它是什么、有什么用" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p><code>print()</code> 把结果显示在屏幕上，用来看程序算出了什么。Python 靠行首的空格（缩进）区分代码的层级：挨着写、缩进相同的行属于同一层，一起按顺序执行。</p>
+<h3 id="最小示例"><a href="#最小示例" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="built_in">print</span>(<span class="string">&quot;订单号：&quot;</span>, <span class="string">&quot;DA2026001&quot;</span>)</span><br><span class="line"><span class="built_in">print</span>(<span class="string">&quot;状态：&quot;</span>, <span class="string">&quot;已发货&quot;</span>)</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码"><a href="#读懂这段代码" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>两行都顶格写，缩进一样，属于同一层，会依次打印两行。以后在 if、循环、函数里会看到下一行开头多了空格，那表示”这一行归上一行管”，后面几节就明白了。</p>
+<h2 id="2-变量和常用类型"><a href="#2-变量和常用类型" class="headerlink" title="2. 变量和常用类型"></a>2. 变量和常用类型</h2><h3 id="它是什么、有什么用-1"><a href="#它是什么、有什么用-1" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>变量就是给一个值起名字，方便后面反复用。常见类型（值的种类）有：整数、小数、文字（字符串）、真假（布尔 bool）。</p>
+<h3 id="最小示例-1"><a href="#最小示例-1" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight python"><table><tr><td class="code"><pre><span class="line">name = <span class="string">&quot;小明&quot;</span></span><br><span class="line">age = <span class="number">18</span></span><br><span class="line">price = <span class="number">19.9</span></span><br><span class="line">paid = <span class="literal">True</span></span><br><span class="line"><span class="built_in">print</span>(name, age, price, paid)</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-1"><a href="#读懂这段代码-1" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>=</code> 是”把右边的值装进左边的名字”，不是数学里的等于。<code>name</code> 是文字，<code>age</code> 是整数，<code>price</code> 是小数，<code>paid</code> 是真假；最后打印出 <code>小明 18 19.9 True</code>。</p>
+<h2 id="3-字符串"><a href="#3-字符串" class="headerlink" title="3. 字符串"></a>3. 字符串</h2><h3 id="它是什么、有什么用-2"><a href="#它是什么、有什么用-2" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>字符串就是一段文字，用引号包起来，常用来放姓名、订单号、状态。项目里最常见的是 f-string（引号前加 <code>f</code>），能把变量直接嵌进文字里。</p>
+<h3 id="最小示例-2"><a href="#最小示例-2" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight python"><table><tr><td class="code"><pre><span class="line">name = <span class="string">&quot;小明&quot;</span></span><br><span class="line">order = <span class="string">&quot;DA2026001&quot;</span></span><br><span class="line"><span class="built_in">print</span>(<span class="string">&quot;你好，&quot;</span> + name)</span><br><span class="line"><span class="built_in">print</span>(<span class="string">f&quot;订单 <span class="subst">&#123;order&#125;</span> 已发货&quot;</span>)</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-2"><a href="#读懂这段代码-2" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>+</code> 把两段文字接在一起；<code>f&quot;...&quot;</code> 里的 <code>{}</code> 会在运行时换成变量的值。第二行输出 <code>订单 DA2026001 已发货</code>。</p>
+<h2 id="4-列表"><a href="#4-列表" class="headerlink" title="4. 列表"></a>4. 列表</h2><h3 id="它是什么、有什么用-3"><a href="#它是什么、有什么用-3" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>列表用方括号按顺序存一串东西，比如一张订单里的多件商品。用下标（位置编号，从 0 开始）取某一项，用 <code>append</code> 往末尾加一项。</p>
+<h3 id="最小示例-3"><a href="#最小示例-3" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight python"><table><tr><td class="code"><pre><span class="line">items = [<span class="string">&quot;键盘&quot;</span>, <span class="string">&quot;鼠标&quot;</span>, <span class="string">&quot;显示器&quot;</span>]</span><br><span class="line"><span class="built_in">print</span>(items[<span class="number">0</span>])</span><br><span class="line">items.append(<span class="string">&quot;耳机&quot;</span>)</span><br><span class="line"><span class="built_in">print</span>(<span class="built_in">len</span>(items))</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-3"><a href="#读懂这段代码-3" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>items[0]</code> 取第一项”键盘”；<code>append</code> 把”耳机”加到末尾；<code>len()</code> 数个数，此时是 4。</p>
+<h2 id="5-字典"><a href="#5-字典" class="headerlink" title="5. 字典"></a>5. 字典</h2><h3 id="它是什么、有什么用-4"><a href="#它是什么、有什么用-4" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>字典用”键: 值”存一组有名字的数据，比如订单的编号、状态、金额。键（key）是名字，值（value）是内容。按名字取值比记位置好懂，项目里常用它表示一条记录。</p>
+<h3 id="最小示例-4"><a href="#最小示例-4" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight python"><table><tr><td class="code"><pre><span class="line">order = &#123;<span class="string">&quot;no&quot;</span>: <span class="string">&quot;DA2026001&quot;</span>, <span class="string">&quot;status&quot;</span>: <span class="string">&quot;已发货&quot;</span>, <span class="string">&quot;amount&quot;</span>: <span class="number">299</span>&#125;</span><br><span class="line"><span class="built_in">print</span>(order[<span class="string">&quot;status&quot;</span>])</span><br><span class="line">order[<span class="string">&quot;amount&quot;</span>] = <span class="number">399</span></span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-4"><a href="#读懂这段代码-4" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>order[&quot;status&quot;]</code> 按名字取出”已发货”；<code>order[&quot;amount&quot;] = 399</code> 把这个键的值改掉。</p>
+<h2 id="6-条件判断（if-else）"><a href="#6-条件判断（if-else）" class="headerlink" title="6. 条件判断（if &#x2F; else）"></a>6. 条件判断（if &#x2F; else）</h2><h3 id="它是什么、有什么用-5"><a href="#它是什么、有什么用-5" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p><code>if</code> 表示”如果满足条件就做这件事”，<code>else</code> 表示”否则做另一件”。项目里常用来检查参数是否合法、状态是否符合。条件就是一个成立或不成立的判断。</p>
+<h3 id="最小示例-5"><a href="#最小示例-5" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight python"><table><tr><td class="code"><pre><span class="line">status = <span class="string">&quot;已发货&quot;</span></span><br><span class="line"><span class="keyword">if</span> status == <span class="string">&quot;已发货&quot;</span>:</span><br><span class="line">    <span class="built_in">print</span>(<span class="string">&quot;可以确认收货&quot;</span>)</span><br><span class="line"><span class="keyword">else</span>:</span><br><span class="line">    <span class="built_in">print</span>(<span class="string">&quot;请再等等&quot;</span>)</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-5"><a href="#读懂这段代码-5" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>==</code> 判断两边是否相等（和赋值的 <code>=</code> 不同）。条件成立，就执行缩进里的第一行，输出”可以确认收货”；<code>else</code> 下面那行不执行。</p>
+<h2 id="7-循环（for）"><a href="#7-循环（for）" class="headerlink" title="7. 循环（for）"></a>7. 循环（for）</h2><h3 id="它是什么、有什么用-6"><a href="#它是什么、有什么用-6" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>循环让同一段代码重复执行。<code>for</code> 常用来逐个处理列表里的每一项，比如把多笔订单挨个过一遍（这叫”遍历”）。</p>
+<h3 id="最小示例-6"><a href="#最小示例-6" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight python"><table><tr><td class="code"><pre><span class="line">orders = [<span class="string">&quot;DA2026001&quot;</span>, <span class="string">&quot;DA2026002&quot;</span>]</span><br><span class="line"><span class="keyword">for</span> no <span class="keyword">in</span> orders:</span><br><span class="line">    <span class="built_in">print</span>(<span class="string">&quot;正在处理&quot;</span>, no)</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-6"><a href="#读懂这段代码-6" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>for no in orders</code> 意思是”依次把 orders 里的每一项放进 no”，缩进里的代码对每个 no 跑一次。结果打印两行，分别带两个订单号。</p>
+<h2 id="8-函数"><a href="#8-函数" class="headerlink" title="8. 函数"></a>8. 函数</h2><h3 id="它是什么、有什么用-7"><a href="#它是什么、有什么用-7" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>函数把一段代码打包起个名字，需要时调用它，避免重复写。参数 &#x3D; 调用时传进去的数据；返回值 &#x3D; 函数算完交出来的结果。项目里一个动作（比如查订单）通常就是一个函数。</p>
+<h3 id="最小示例-7"><a href="#最小示例-7" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">price_with_tax</span>(<span class="params">price</span>):</span><br><span class="line">    <span class="keyword">return</span> price * <span class="number">1.1</span></span><br><span class="line"></span><br><span class="line"><span class="built_in">print</span>(price_with_tax(<span class="number">100</span>))</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-7"><a href="#读懂这段代码-7" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>def</code> 定义函数，<code>price</code> 是参数；<code>return</code> 把结果交回去。调用时传进 100，得到 110.0 并打印。</p>
+<h2 id="9-None（没有值）"><a href="#9-None（没有值）" class="headerlink" title="9. None（没有值）"></a>9. None（没有值）</h2><h3 id="它是什么、有什么用-8"><a href="#它是什么、有什么用-8" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p><code>None</code> 表示”没有值 &#x2F; 空”。函数没写 <code>return</code>、或者没查到结果时，常常得到它。判断时用 <code>is None</code>。</p>
+<h3 id="最小示例-8"><a href="#最小示例-8" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">find_order</span>(<span class="params">no</span>):</span><br><span class="line">    <span class="keyword">if</span> no == <span class="string">&quot;DA2026001&quot;</span>:</span><br><span class="line">        <span class="keyword">return</span> <span class="string">&quot;已发货&quot;</span></span><br><span class="line"></span><br><span class="line">result = find_order(<span class="string">&quot;DA9999999&quot;</span>)</span><br><span class="line"><span class="built_in">print</span>(result <span class="keyword">is</span> <span class="literal">None</span>)</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-8"><a href="#读懂这段代码-8" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>第二个订单号没匹配上，函数没走到 <code>return</code>，结果就是 <code>None</code>；<code>is None</code> 判断成立，打印 <code>True</code>。以后看到 <code>if x is None:</code> 就是”如果没查到”。</p>
+<h2 id="10-异常（try-except）"><a href="#10-异常（try-except）" class="headerlink" title="10. 异常（try &#x2F; except）"></a>10. 异常（try &#x2F; except）</h2><h3 id="它是什么、有什么用-9"><a href="#它是什么、有什么用-9" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>异常就是程序运行时出错（比如把文字当数字算）。<code>try / except</code> 让程序”出错也不崩”，转去执行兜底代码。项目里常用来处理文件找不到、参数格式不对。</p>
+<h3 id="最小示例-9"><a href="#最小示例-9" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="keyword">try</span>:</span><br><span class="line">    amount = <span class="built_in">int</span>(<span class="string">&quot;abc&quot;</span>)</span><br><span class="line"><span class="keyword">except</span> ValueError:</span><br><span class="line">    amount = <span class="number">0</span></span><br><span class="line"><span class="built_in">print</span>(amount)</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-9"><a href="#读懂这段代码-9" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>int(&quot;abc&quot;)</code> 想把文字转成数字会报错；<code>except ValueError</code>（ValueError 是一种”值不对”的错误）接住这个错，把 <code>amount</code> 设为 0。最后打印 0，程序没有中断。</p>
+<h2 id="11-模块与-import"><a href="#11-模块与-import" class="headerlink" title="11. 模块与 import"></a>11. 模块与 import</h2><h3 id="它是什么、有什么用-10"><a href="#它是什么、有什么用-10" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>模块是别人写好的 <code>.py</code> 文件。<code>import</code> 把它们拿来用，比如随机、日期，或者项目里自己写的工具函数，这样不用重复造轮子。</p>
+<h3 id="最小示例-10"><a href="#最小示例-10" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="keyword">import</span> random</span><br><span class="line"></span><br><span class="line">code = random.randint(<span class="number">1000</span>, <span class="number">9999</span>)</span><br><span class="line"><span class="built_in">print</span>(code)</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-10"><a href="#读懂这段代码-10" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>import random</code> 引入随机模块；<code>random.randint(1000, 9999)</code> 调用其中的函数，生成一个四位数字验证码。以后见到 <code>from x import y</code>，理解为”只从 x 里拿 y 这一个”即可。</p>
+<h2 id="12-类与对象"><a href="#12-类与对象" class="headerlink" title="12. 类与对象"></a>12. 类与对象</h2><h3 id="它是什么、有什么用-11"><a href="#它是什么、有什么用-11" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>类（class）是”图纸”，对象是按图纸造出来的具体东西。类里放数据（属性）和动作（方法），项目里常用它表示订单、用户这类有结构的东西。</p>
+<h3 id="最小示例-11"><a href="#最小示例-11" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">Order</span>:</span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, no</span>):</span><br><span class="line">        <span class="variable language_">self</span>.no = no</span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">show</span>(<span class="params">self</span>):</span><br><span class="line">        <span class="built_in">print</span>(<span class="string">&quot;订单&quot;</span>, <span class="variable language_">self</span>.no)</span><br><span class="line"></span><br><span class="line">o = Order(<span class="string">&quot;DA2026001&quot;</span>)</span><br><span class="line">o.show()</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-11"><a href="#读懂这段代码-11" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>__init__</code> 是创建对象时自动跑的”初始化”，<code>self</code> 指对象自己。<code>o = Order(...)</code> 造出一个对象，<code>o.show()</code> 调用它的方法，打印 <code>订单 DA2026001</code>。属性 &#x3D; 对象身上存的数据（如 <code>o.no</code>），方法 &#x3D; 对象能做的动作（如 <code>show</code>）。</p>
+<hr>
+<h2 id="速查表：这些知识在项目中通常出现在哪里"><a href="#速查表：这些知识在项目中通常出现在哪里" class="headerlink" title="速查表：这些知识在项目中通常出现在哪里"></a>速查表：这些知识在项目中通常出现在哪里</h2><table>
+<thead>
+<tr>
+<th>知识点</th>
+<th>常见位置</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>缩进和输出</td>
+<td>任何 <code>.py</code> 文件；调试时用 <code>print</code> 看中间结果</td>
+</tr>
+<tr>
+<td>变量和类型</td>
+<td>函数开头接住页面传来的参数</td>
+</tr>
+<tr>
+<td>字符串</td>
+<td>订单号、姓名、状态的拼装，以及 f-string 输出</td>
+</tr>
+<tr>
+<td>列表</td>
+<td>多行查询结果、工具目录、消息历史</td>
+</tr>
+<tr>
+<td>字典</td>
+<td>一条订单 &#x2F; 用户记录、接口返回的 JSON 数据</td>
+</tr>
+<tr>
+<td>条件判断</td>
+<td>校验输入、根据状态走不同分支</td>
+</tr>
+<tr>
+<td>循环</td>
+<td>遍历列表逐条处理、批量查单</td>
+</tr>
+<tr>
+<td>函数</td>
+<td>路由处理函数、工具函数、服务层方法</td>
+</tr>
+<tr>
+<td>None</td>
+<td>查不到数据、接口里的可选字段</td>
+</tr>
+<tr>
+<td>异常</td>
+<td>包住文件读取、外部接口调用等可能出错的地方</td>
+</tr>
+<tr>
+<td>模块与 import</td>
+<td>文件开头，引入 FastAPI 或项目自己写的模块</td>
+</tr>
+<tr>
+<td>类与对象</td>
+<td>数据模型、请求体 &#x2F; 响应体、Agent 类</td>
+</tr>
+</tbody></table>
+]]></content>
+      <categories>
+        <category>学习</category>
+        <category>python</category>
+      </categories>
+      <tags>
+        <tag>python</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>Spring Boot 常用基础</title>
+    <url>/2026/12/08/Springboot%E5%B8%B8%E7%94%A8%E5%9F%BA%E7%A1%80/</url>
+    <content><![CDATA[<p>围绕”查询商品”这个小场景，讲清一个接口从收到请求到返回 JSON 的路上，代码各自待在哪、负责什么。只需基本 Java 语法，不要求框架经验。</p>
+<h2 id="目录"><a href="#目录" class="headerlink" title="目录"></a>目录</h2><ol>
+<li>常见目录分层：每类文件放什么</li>
+<li>一次请求的流转（一行箭头）</li>
+<li>启动类</li>
+<li>Controller 与路由：GET &#x2F; POST</li>
+<li>参数：路径参数、查询参数、请求体</li>
+<li>DTO 与 entity 的区别</li>
+<li>常见注解与依赖注入</li>
+<li>Service：业务处理</li>
+<li>Mapper：用 MyBatis 简单查库</li>
+<li>配置文件</li>
+<li>参数校验</li>
+<li>常见异常与统一响应</li>
+</ol>
+<hr>
+<h2 id="1-常见目录分层：每类文件放什么"><a href="#1-常见目录分层：每类文件放什么" class="headerlink" title="1. 常见目录分层：每类文件放什么"></a>1. 常见目录分层：每类文件放什么</h2><h3 id="它是什么、有什么用"><a href="#它是什么、有什么用" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>项目通常按职责把代码分成几类文件，找起来快。这是一种常见组织方式，不是必须照搬的固定目录，不同项目可能叫 <code>api</code>、<code>repository</code>，按注释判断职责即可。</p>
+<h3 id="最小示例"><a href="#最小示例" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight text"><table><tr><td class="code"><pre><span class="line">springboot-app/</span><br><span class="line">├── XxxApplication.java       # 启动类：程序入口</span><br><span class="line">├── controller/               # 接请求、给响应</span><br><span class="line">├── service/                  # 业务处理</span><br><span class="line">├── mapper/                   # 数据库读写（MyBatis）</span><br><span class="line">├── entity/                   # 数据库表对应的对象</span><br><span class="line">├── dto/                      # 接口进出的对象</span><br><span class="line">└── resources/application.yml # 配置</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码"><a href="#读懂这段代码" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>看一个新接口，先去 <code>controller</code> 找路径，再顺着它调用的 <code>service</code>、<code>mapper</code> 往下读。</p>
+<h2 id="2-一次请求的流转（一行箭头）"><a href="#2-一次请求的流转（一行箭头）" class="headerlink" title="2. 一次请求的流转（一行箭头）"></a>2. 一次请求的流转（一行箭头）</h2><h3 id="它是什么、有什么用-1"><a href="#它是什么、有什么用-1" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>把分层串成一条线，读代码时就知道自己站在哪一步。记住这一行，大部分接口都是这个走向。</p>
+<h3 id="最小示例-1"><a href="#最小示例-1" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight text"><table><tr><td class="code"><pre><span class="line">浏览器请求 → Controller 接参数 → 校验 → Service 处理</span><br><span class="line">→ Mapper 查 entity 对应的表 → 数据库 → 结果包成 JSON → 浏览器</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-1"><a href="#读懂这段代码-1" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>箭头只是常见写法：有的项目跳过 Service，有的校验写在别处。看不懂某段代码时，先问它”在这条线的哪一段”。</p>
+<h2 id="3-启动类"><a href="#3-启动类" class="headerlink" title="3. 启动类"></a>3. 启动类</h2><h3 id="它是什么、有什么用-2"><a href="#它是什么、有什么用-2" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>Spring Boot 服务从一个带 <code>@SpringBootApplication</code> 的类启动。运行它的 <code>main</code> 方法，整个服务就跑起来了。</p>
+<h3 id="最小示例-2"><a href="#最小示例-2" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight java"><table><tr><td class="code"><pre><span class="line"><span class="meta">@SpringBootApplication</span></span><br><span class="line"><span class="keyword">public</span> <span class="keyword">class</span> <span class="title class_">ShopApplication</span> &#123;</span><br><span class="line">    <span class="keyword">public</span> <span class="keyword">static</span> <span class="type">void</span> <span class="title function_">main</span><span class="params">(String[] args)</span> &#123;</span><br><span class="line">        SpringApplication.run(ShopApplication.class, args);</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-2"><a href="#读懂这段代码-2" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>@SpringBootApplication</code> 是启动标记；<code>SpringApplication.run(...)</code> 把服务拉起来。一个项目通常只有一个这样的类。</p>
+<h2 id="4-Controller-与路由：GET-POST"><a href="#4-Controller-与路由：GET-POST" class="headerlink" title="4. Controller 与路由：GET &#x2F; POST"></a>4. Controller 与路由：GET &#x2F; POST</h2><h3 id="它是什么、有什么用-3"><a href="#它是什么、有什么用-3" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>Controller 是对外提供接口的地方。类上的 <code>@RequestMapping</code> 给一组接口加统一前缀，方法上的 <code>@GetMapping</code> &#x2F; <code>@PostMapping</code> 决定它处理哪种请求：GET 常用来取数据，POST 常用来提交改动。</p>
+<h3 id="最小示例-3"><a href="#最小示例-3" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight java"><table><tr><td class="code"><pre><span class="line"><span class="meta">@RestController</span></span><br><span class="line"><span class="meta">@RequestMapping(&quot;/api/products&quot;)</span></span><br><span class="line"><span class="keyword">public</span> <span class="keyword">class</span> <span class="title class_">ProductController</span> &#123;</span><br><span class="line">    <span class="meta">@GetMapping</span></span><br><span class="line">    <span class="keyword">public</span> <span class="type">String</span> <span class="title function_">list</span><span class="params">()</span> &#123; <span class="keyword">return</span> <span class="string">&quot;商品列表&quot;</span>; &#125;</span><br><span class="line"></span><br><span class="line">    <span class="meta">@PostMapping</span></span><br><span class="line">    <span class="keyword">public</span> <span class="type">String</span> <span class="title function_">create</span><span class="params">()</span> &#123; <span class="keyword">return</span> <span class="string">&quot;已创建&quot;</span>; &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-3"><a href="#读懂这段代码-3" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>访问 <code>/api/products</code> 的 GET 请求会得到”商品列表”，POST 请求会得到”已创建”。<code>@RestController</code> 先理解为”这个类对外给 JSON”，第 7 点细讲。</p>
+<h2 id="5-参数：路径参数、查询参数、请求体"><a href="#5-参数：路径参数、查询参数、请求体" class="headerlink" title="5. 参数：路径参数、查询参数、请求体"></a>5. 参数：路径参数、查询参数、请求体</h2><h3 id="它是什么、有什么用-4"><a href="#它是什么、有什么用-4" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>接口需要的数据有三种常见来历：写在网址里的路径参数、写在 <code>?</code> 后面的查询参数、以及 POST 提交的请求体（放在请求内容里的数据）。Spring 用三个注解分别接住它们。</p>
+<h3 id="最小示例-4"><a href="#最小示例-4" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight java"><table><tr><td class="code"><pre><span class="line"><span class="meta">@GetMapping(&quot;/&#123;id&#125;&quot;)</span></span><br><span class="line"><span class="keyword">public</span> <span class="type">Product</span> <span class="title function_">get</span><span class="params">(<span class="meta">@PathVariable</span> Long id,</span></span><br><span class="line"><span class="params">                   <span class="meta">@RequestParam(required = false)</span> String keyword)</span> &#123; ... &#125;</span><br><span class="line"></span><br><span class="line"><span class="meta">@PostMapping</span></span><br><span class="line"><span class="keyword">public</span> <span class="type">void</span> <span class="title function_">create</span><span class="params">(<span class="meta">@RequestBody</span> ProductDTO dto)</span> &#123; ... &#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-4"><a href="#读懂这段代码-4" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>@PathVariable</code> 取 <code>/{id}</code> 里的值，<code>@RequestParam</code> 取 <code>?keyword=键盘</code> 这类值，<code>@RequestBody</code> 把提交的内容装成对象。这里的 <code>ProductDTO</code> 是第 6 点说的请求对象。</p>
+<h2 id="6-DTO-与-entity-的区别"><a href="#6-DTO-与-entity-的区别" class="headerlink" title="6. DTO 与 entity 的区别"></a>6. DTO 与 entity 的区别</h2><h3 id="它是什么、有什么用-5"><a href="#它是什么、有什么用-5" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>两者都像”数据长什么样”，但管的事不同：entity 对应数据库表，DTO 管接口对外给出什么。字段（对象身上存的数据）可以不一样，比如数据库有成本价，接口不该暴露它。</p>
+<h3 id="最小示例-5"><a href="#最小示例-5" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight java"><table><tr><td class="code"><pre><span class="line"><span class="comment">// entity：对应数据库表</span></span><br><span class="line"><span class="keyword">public</span> <span class="keyword">class</span> <span class="title class_">Product</span> &#123;</span><br><span class="line">    <span class="keyword">private</span> Long id;</span><br><span class="line">    <span class="keyword">private</span> String name;</span><br><span class="line">    <span class="keyword">private</span> <span class="type">double</span> cost;   <span class="comment">// 成本价，不对外显示</span></span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// DTO：接口进出的样子</span></span><br><span class="line"><span class="keyword">public</span> <span class="keyword">class</span> <span class="title class_">ProductDTO</span> &#123;</span><br><span class="line">    <span class="keyword">private</span> String name;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-5"><a href="#读懂这段代码-5" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>Product</code> 有 <code>cost</code>，<code>ProductDTO</code> 没有，所以接口不会把成本价带出去。项目里字段通常配有 getter &#x2F; setter，先当固定样板看。</p>
+<h2 id="7-常见注解与依赖注入"><a href="#7-常见注解与依赖注入" class="headerlink" title="7. 常见注解与依赖注入"></a>7. 常见注解与依赖注入</h2><h3 id="它是什么、有什么用-6"><a href="#它是什么、有什么用-6" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p><code>@Service</code>、<code>@RestController</code>、<code>@Mapper</code> 这类注解把类交给 Spring 管理，这种对象叫 Bean。依赖注入就是：你只管在构造函数里写明”我需要谁”，Spring 会自动把它传进来，不用自己 <code>new</code>。</p>
+<h3 id="最小示例-6"><a href="#最小示例-6" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight java"><table><tr><td class="code"><pre><span class="line"><span class="meta">@Service</span></span><br><span class="line"><span class="keyword">public</span> <span class="keyword">class</span> <span class="title class_">ProductService</span> &#123;</span><br><span class="line">    <span class="keyword">private</span> <span class="keyword">final</span> ProductMapper mapper;</span><br><span class="line"></span><br><span class="line">    <span class="type">public</span> <span class="title function_">ProductService</span><span class="params">(ProductMapper mapper)</span> &#123;</span><br><span class="line">        <span class="built_in">this</span>.mapper = mapper;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-6"><a href="#读懂这段代码-6" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>@Service</code> 把这个类标记为 Spring 管理的 Bean；构造时需要的 <code>ProductMapper</code> 由 Spring 传入。<code>this.mapper</code> 指对象自己的那个字段。</p>
+<h2 id="8-Service：业务处理"><a href="#8-Service：业务处理" class="headerlink" title="8. Service：业务处理"></a>8. Service：业务处理</h2><h3 id="它是什么、有什么用-7"><a href="#它是什么、有什么用-7" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>Service 放业务处理：先做什么、后做什么、什么情况算错。Controller 只负责接参数和交结果，规则变化时通常改这里。</p>
+<h3 id="最小示例-7"><a href="#最小示例-7" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight java"><table><tr><td class="code"><pre><span class="line"><span class="keyword">public</span> <span class="type">Product</span> <span class="title function_">getProduct</span><span class="params">(Long id)</span> &#123;</span><br><span class="line">    <span class="type">Product</span> <span class="variable">p</span> <span class="operator">=</span> mapper.selectById(id);</span><br><span class="line">    <span class="keyword">if</span> (p == <span class="literal">null</span>) &#123;</span><br><span class="line">        <span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">RuntimeException</span>(<span class="string">&quot;商品不存在&quot;</span>);</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="keyword">return</span> p;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-7"><a href="#读懂这段代码-7" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>三步就是一次”查询商品”的完整业务：查库 → 查不到报错 → 查到就返回。<code>RuntimeException</code> 是 Java 自带的一种错误，第 12 点讲怎么处理。</p>
+<h2 id="9-Mapper：用-MyBatis-简单查库"><a href="#9-Mapper：用-MyBatis-简单查库" class="headerlink" title="9. Mapper：用 MyBatis 简单查库"></a>9. Mapper：用 MyBatis 简单查库</h2><h3 id="它是什么、有什么用-8"><a href="#它是什么、有什么用-8" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>Mapper 是数据库访问接口，<code>@Select</code> 直接把 SQL 写在方法上，这是 MyBatis 的简单写法。它只管查数据，不放业务规则。</p>
+<h3 id="最小示例-8"><a href="#最小示例-8" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight java"><table><tr><td class="code"><pre><span class="line"><span class="meta">@Mapper</span></span><br><span class="line"><span class="keyword">public</span> <span class="keyword">interface</span> <span class="title class_">ProductMapper</span> &#123;</span><br><span class="line">    <span class="meta">@Select(&quot;SELECT * FROM product WHERE id = #&#123;id&#125;&quot;)</span></span><br><span class="line">    <span class="type">Product</span> <span class="title function_">selectById</span><span class="params">(Long id)</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-8"><a href="#读懂这段代码-8" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>#{id}</code> 是传进来的参数；查到的行会按列名和 <code>Product</code> 的字段名对上，自动装成对象返回。这里只用 MyBatis 一种写法，不混讲 JPA。</p>
+<h2 id="10-配置文件"><a href="#10-配置文件" class="headerlink" title="10. 配置文件"></a>10. 配置文件</h2><h3 id="它是什么、有什么用-9"><a href="#它是什么、有什么用-9" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>配置放端口、数据库地址、账号密码这些会随环境变化的值。<code>application.yml</code> 是 Spring Boot 默认读取的配置文件，改它不用改代码。</p>
+<h3 id="最小示例-9"><a href="#最小示例-9" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight yaml"><table><tr><td class="code"><pre><span class="line"><span class="attr">server:</span></span><br><span class="line">  <span class="attr">port:</span> <span class="number">8080</span></span><br><span class="line"><span class="attr">spring:</span></span><br><span class="line">  <span class="attr">datasource:</span></span><br><span class="line">    <span class="attr">url:</span> <span class="string">jdbc:mysql://localhost:3306/shop</span></span><br><span class="line">    <span class="attr">username:</span> <span class="string">root</span></span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-9"><a href="#读懂这段代码-9" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>服务跑在 <code>8080</code> 端口，数据库指向本机 <code>shop</code> 库。看到 <code>spring.datasource</code> 就知道这是数据库连接设置。</p>
+<h2 id="11-参数校验"><a href="#11-参数校验" class="headerlink" title="11. 参数校验"></a>11. 参数校验</h2><h3 id="它是什么、有什么用-10"><a href="#它是什么、有什么用-10" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>校验就是”检查传进来的数据合不合法”。规则写在 DTO 字段上，Controller 参数前加 <code>@Valid</code> 才会真正执行检查；不合法时 Spring 直接返回错误，方法不执行。</p>
+<h3 id="最小示例-10"><a href="#最小示例-10" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight java"><table><tr><td class="code"><pre><span class="line"><span class="keyword">public</span> <span class="keyword">class</span> <span class="title class_">ProductDTO</span> &#123;</span><br><span class="line">    <span class="meta">@NotBlank(message = &quot;商品名不能为空&quot;)</span></span><br><span class="line">    <span class="keyword">private</span> String name;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="meta">@PostMapping</span></span><br><span class="line"><span class="keyword">public</span> <span class="type">void</span> <span class="title function_">create</span><span class="params">(<span class="meta">@Valid</span> <span class="meta">@RequestBody</span> ProductDTO dto)</span> &#123; ... &#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-10"><a href="#读懂这段代码-10" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>name</code> 为空时校验不通过，请求不会进入 <code>create</code>。<code>message</code> 里写的是返回给调用者的提示文字。</p>
+<h2 id="12-常见异常与统一响应"><a href="#12-常见异常与统一响应" class="headerlink" title="12. 常见异常与统一响应"></a>12. 常见异常与统一响应</h2><h3 id="它是什么、有什么用-11"><a href="#它是什么、有什么用-11" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>统一响应指成功和失败都包成同一种 JSON 结构（这里用 <code>Result</code> 表示），前端就好处理。全局异常处理用来接住各处抛出的错误，不用每个 Controller 都写一遍。</p>
+<h3 id="最小示例-11"><a href="#最小示例-11" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight java"><table><tr><td class="code"><pre><span class="line"><span class="meta">@RestControllerAdvice</span></span><br><span class="line"><span class="keyword">public</span> <span class="keyword">class</span> <span class="title class_">GlobalExceptionHandler</span> &#123;</span><br><span class="line">    <span class="meta">@ExceptionHandler(RuntimeException.class)</span></span><br><span class="line">    <span class="keyword">public</span> <span class="type">Result</span> <span class="title function_">handle</span><span class="params">(RuntimeException e)</span> &#123;</span><br><span class="line">        <span class="keyword">return</span> Result.fail(e.getMessage());</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-11"><a href="#读懂这段代码-11" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>@RestControllerAdvice</code> 统一接收所有 Controller 的异常，<code>@ExceptionHandler</code> 指定管哪类错误。<code>Result</code> 是项目自定义的返回格式，先当样板看。</p>
+<hr>
+<h2 id="速查表：这些知识在项目中通常出现在哪里"><a href="#速查表：这些知识在项目中通常出现在哪里" class="headerlink" title="速查表：这些知识在项目中通常出现在哪里"></a>速查表：这些知识在项目中通常出现在哪里</h2><table>
+<thead>
+<tr>
+<th>知识点</th>
+<th>常见位置</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>目录分层</td>
+<td>刚接手项目时，先扫一遍各类文件职责</td>
+</tr>
+<tr>
+<td>请求流转</td>
+<td>排查接口问题时，按箭头逐段定位</td>
+</tr>
+<tr>
+<td>启动类</td>
+<td><code>XxxApplication.java</code>，服务从这里启动</td>
+</tr>
+<tr>
+<td>Controller 路由</td>
+<td><code>controller/</code> 里的 <code>@GetMapping</code> &#x2F; <code>@PostMapping</code></td>
+</tr>
+<tr>
+<td>参数注解</td>
+<td>Controller 方法参数上的三个 <code>@...</code></td>
+</tr>
+<tr>
+<td>DTO 与 entity</td>
+<td><code>dto/</code> 和 <code>entity/</code> 下的类，对比字段</td>
+</tr>
+<tr>
+<td>注解与依赖注入</td>
+<td>类上的 <code>@Service</code>、构造函数里的参数</td>
+</tr>
+<tr>
+<td>Service 业务</td>
+<td><code>service/</code>，查库、判断、报错的先后顺序</td>
+</tr>
+<tr>
+<td>Mapper 查询</td>
+<td><code>mapper/</code>，<code>@Select</code> 那几行 SQL</td>
+</tr>
+<tr>
+<td>配置文件</td>
+<td><code>resources/application.yml</code></td>
+</tr>
+<tr>
+<td>参数校验</td>
+<td>DTO 字段上的 <code>@NotBlank</code> 等，参数前的 <code>@Valid</code></td>
+</tr>
+<tr>
+<td>异常与响应</td>
+<td>全局异常处理类，以及 <code>Result</code> 返回包装</td>
+</tr>
+</tbody></table>
+]]></content>
+      <categories>
+        <category>学习</category>
+        <category>springboot</category>
+      </categories>
+      <tags>
+        <tag>springboot</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>Vue 常用基础</title>
+    <url>/2026/12/08/Vue%E5%B8%B8%E7%94%A8%E5%9F%BA%E7%A1%80/</url>
+    <content><![CDATA[<p>面向 Vue 3 + JavaScript + <code>script setup</code>，目标是看懂常见页面组件在做什么。不要求会写，也不涉及 TypeScript、构建工具和状态管理库。</p>
+<h2 id="目录"><a href="#目录" class="headerlink" title="目录"></a>目录</h2><ol>
+<li>HTML 标签与 CSS 样式</li>
+<li>JavaScript 变量、对象、数组、函数</li>
+<li>单文件组件（.vue）</li>
+<li>模板插值 <code>&#123;&#123; &#125;&#125;</code></li>
+<li>ref：会变化的数据</li>
+<li>事件 <code>@click</code></li>
+<li><code>v-model</code>：输入框双向绑定</li>
+<li><code>v-if</code>：条件显示</li>
+<li><code>v-for</code>：列表渲染</li>
+<li><code>computed</code>：计算属性</li>
+<li><code>props</code>：父组件传数据给子组件</li>
+<li><code>emit</code>：子组件通知父组件</li>
+</ol>
+<hr>
+<h2 id="1-HTML-标签与-CSS-样式"><a href="#1-HTML-标签与-CSS-样式" class="headerlink" title="1. HTML 标签与 CSS 样式"></a>1. HTML 标签与 CSS 样式</h2><h3 id="它是什么、有什么用"><a href="#它是什么、有什么用" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>HTML 标签描述页面里有什么：<code>&lt;p&gt;</code> 是一段文字，<code>&lt;button&gt;</code> 是按钮，<code>&lt;div&gt;</code> 像一个装内容的盒子。CSS 样式决定长什么样，比如颜色、大小。</p>
+<h3 id="最小示例"><a href="#最小示例" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight html"><table><tr><td class="code"><pre><span class="line"><span class="tag">&lt;<span class="name">p</span> <span class="attr">class</span>=<span class="string">&quot;title&quot;</span>&gt;</span>商品列表<span class="tag">&lt;/<span class="name">p</span>&gt;</span></span><br><span class="line"><span class="tag">&lt;<span class="name">button</span>&gt;</span>查询<span class="tag">&lt;/<span class="name">button</span>&gt;</span></span><br></pre></td></tr></table></figure>
+
+<figure class="highlight css"><table><tr><td class="code"><pre><span class="line"><span class="selector-class">.title</span> &#123; <span class="attribute">color</span>: red; &#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码"><a href="#读懂这段代码" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>class=&quot;title&quot;</code> 给标签起个类名，CSS 用 <code>.title</code> 找到它并改成红色。看到一堆 <code>&lt;div&gt;</code>，先当成一层层装内容的盒子。</p>
+<h2 id="2-JavaScript-变量、对象、数组、函数"><a href="#2-JavaScript-变量、对象、数组、函数" class="headerlink" title="2. JavaScript 变量、对象、数组、函数"></a>2. JavaScript 变量、对象、数组、函数</h2><h3 id="它是什么、有什么用-1"><a href="#它是什么、有什么用-1" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>JS 里 <code>const</code> &#x2F; <code>let</code> 用来存值（变量）；对象 <code>&#123;&#125;</code> 存有名字的字段（如商品名、价格）；数组 <code>[]</code> 存一串值；函数是一段起了名字、能反复调用的代码。</p>
+<h3 id="最小示例-1"><a href="#最小示例-1" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight javascript"><table><tr><td class="code"><pre><span class="line"><span class="keyword">const</span> product = &#123; <span class="attr">name</span>: <span class="string">&quot;键盘&quot;</span>, <span class="attr">price</span>: <span class="number">99</span> &#125;;</span><br><span class="line"><span class="keyword">const</span> items = [product, &#123; <span class="attr">name</span>: <span class="string">&quot;鼠标&quot;</span>, <span class="attr">price</span>: <span class="number">59</span> &#125;];</span><br><span class="line"><span class="keyword">function</span> <span class="title function_">show</span>(<span class="params">p</span>) &#123; <span class="keyword">return</span> p.<span class="property">name</span> + <span class="string">&quot; &quot;</span> + p.<span class="property">price</span>; &#125;</span><br><span class="line"><span class="variable language_">console</span>.<span class="title function_">log</span>(<span class="title function_">show</span>(product));</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-1"><a href="#读懂这段代码-1" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>product.name</code> 取对象字段，<code>items[0]</code> 取数组第一项，<code>show(product)</code> 调用函数，打印 <code>键盘 99</code>。<code>const</code> 表示这个变量之后不再重新赋值。</p>
+<h2 id="3-单文件组件（-vue）"><a href="#3-单文件组件（-vue）" class="headerlink" title="3. 单文件组件（.vue）"></a>3. 单文件组件（.vue）</h2><h3 id="它是什么、有什么用-2"><a href="#它是什么、有什么用-2" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>Vue 页面通常写在一个 <code>.vue</code> 文件里，分成三块：<code>template</code> 写页面结构，<code>script setup</code> 写数据和逻辑，<code>style</code> 写样式。这叫单文件组件（SFC）。</p>
+<h3 id="最小示例-2"><a href="#最小示例-2" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">&lt;template&gt;</span><br><span class="line">  &lt;p&gt;&#123;&#123; name &#125;&#125;&lt;/p&gt;</span><br><span class="line">&lt;/template&gt;</span><br><span class="line">&lt;script setup&gt;</span><br><span class="line">const name = &quot;小明&quot;;</span><br><span class="line">&lt;/script&gt;</span><br><span class="line">&lt;style scoped&gt;</span><br><span class="line">p &#123; color: red; &#125;</span><br><span class="line">&lt;/style&gt;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-2"><a href="#读懂这段代码-2" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>三块各管一摊；<code>&#123;&#123; name &#125;&#125;</code> 会把 script 里的 <code>name</code> 显示到页面上（第 4 点细讲）。<code>scoped</code> 表示样式只作用于这个组件。</p>
+<h2 id="4-模板插值（双花括号）"><a href="#4-模板插值（双花括号）" class="headerlink" title="4. 模板插值（双花括号）"></a>4. 模板插值（双花括号）</h2><h3 id="它是什么、有什么用-3"><a href="#它是什么、有什么用-3" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p>在模板里写 <code>&#123;&#123; 变量 &#125;&#125;</code>，Vue 会把变量的值显示在这个位置。<code>script setup</code> 里定义的变量能直接在模板里用，不用额外的步骤。</p>
+<h3 id="最小示例-3"><a href="#最小示例-3" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">&lt;script setup&gt;</span><br><span class="line">const name = &quot;小明&quot;;</span><br><span class="line">const orderNo = &quot;DA2026001&quot;;</span><br><span class="line">&lt;/script&gt;</span><br><span class="line">&lt;template&gt;</span><br><span class="line">  &lt;p&gt;客户：&#123;&#123; name &#125;&#125;，订单：&#123;&#123; orderNo &#125;&#125;&lt;/p&gt;</span><br><span class="line">&lt;/template&gt;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-3"><a href="#读懂这段代码-3" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>页面显示 <code>客户：小明，订单：DA2026001</code>。<code>&#123;&#123; &#125;&#125;</code> 里也能写简单算式，比如 <code>&#123;&#123; price * 2 &#125;&#125;</code>。</p>
+<h2 id="5-ref：会变化的数据"><a href="#5-ref：会变化的数据" class="headerlink" title="5. ref：会变化的数据"></a>5. ref：会变化的数据</h2><h3 id="它是什么、有什么用-4"><a href="#它是什么、有什么用-4" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p><code>ref</code> 把普通值变成”响应式”数据：值一变，用到它的页面自动更新（这就叫响应式）。在 script 里读写要加 <code>.value</code>，在模板里直接用名字。</p>
+<h3 id="最小示例-4"><a href="#最小示例-4" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">&lt;script setup&gt;</span><br><span class="line">import &#123; ref &#125; from &quot;vue&quot;;</span><br><span class="line">const count = ref(0);</span><br><span class="line">count.value++;</span><br><span class="line">&lt;/script&gt;</span><br><span class="line">&lt;template&gt;&lt;p&gt;&#123;&#123; count &#125;&#125;&lt;/p&gt;&lt;/template&gt;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-4"><a href="#读懂这段代码-4" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>count.value++</code> 把 0 改成 1，页面上的 <code>&#123;&#123; count &#125;&#125;</code> 跟着变成 1。模板里不用写 <code>.value</code>。</p>
+<h2 id="6-事件-click"><a href="#6-事件-click" class="headerlink" title="6. 事件 @click"></a>6. 事件 <code>@click</code></h2><h3 id="它是什么、有什么用-5"><a href="#它是什么、有什么用-5" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p><code>@click</code> 表示”点击这个标签时执行某个函数”。<code>@</code> 是 <code>v-on</code> 的简写；事件就是用户的操作，比如点击、输入。</p>
+<h3 id="最小示例-5"><a href="#最小示例-5" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">&lt;script setup&gt;</span><br><span class="line">import &#123; ref &#125; from &quot;vue&quot;;</span><br><span class="line">const msg = ref(&quot;未点击&quot;);</span><br><span class="line">function say() &#123; msg.value = &quot;已点击&quot;; &#125;</span><br><span class="line">&lt;/script&gt;</span><br><span class="line">&lt;template&gt;&lt;button @click=&quot;say&quot;&gt;&#123;&#123; msg &#125;&#125;&lt;/button&gt;&lt;/template&gt;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-5"><a href="#读懂这段代码-5" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>点按钮时调用 <code>say</code>，把 <code>msg</code> 改成”已点击”，按钮文字随之更新。<code>@click=&quot;say&quot;</code> 引号里写的是函数名。</p>
+<h2 id="7-v-model：输入框双向绑定"><a href="#7-v-model：输入框双向绑定" class="headerlink" title="7. v-model：输入框双向绑定"></a>7. <code>v-model</code>：输入框双向绑定</h2><h3 id="它是什么、有什么用-6"><a href="#它是什么、有什么用-6" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p><code>v-model</code> 把输入框的值和变量绑在一起：在框里打字，变量跟着变；变量改了，框里也跟着变，这叫双向绑定。</p>
+<h3 id="最小示例-6"><a href="#最小示例-6" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">&lt;script setup&gt;</span><br><span class="line">import &#123; ref &#125; from &quot;vue&quot;;</span><br><span class="line">const keyword = ref(&quot;&quot;);</span><br><span class="line">&lt;/script&gt;</span><br><span class="line">&lt;template&gt;</span><br><span class="line">  &lt;input v-model=&quot;keyword&quot; placeholder=&quot;输入商品名&quot;&gt;</span><br><span class="line">  &lt;p&gt;你输入的是：&#123;&#123; keyword &#125;&#125;&lt;/p&gt;</span><br><span class="line">&lt;/template&gt;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-6"><a href="#读懂这段代码-6" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>在输入框打字，<code>keyword</code> 实时更新，下面的文字同步显示。<code>placeholder</code> 是输入框里的灰色提示字。</p>
+<h2 id="8-v-if：条件显示"><a href="#8-v-if：条件显示" class="headerlink" title="8. v-if：条件显示"></a>8. <code>v-if</code>：条件显示</h2><h3 id="它是什么、有什么用-7"><a href="#它是什么、有什么用-7" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p><code>v-if</code> 根据条件决定这段 HTML 要不要出现在页面上；条件不成立就不生成。<code>v-else</code> 表示”否则显示这段”。</p>
+<h3 id="最小示例-7"><a href="#最小示例-7" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">&lt;script setup&gt;</span><br><span class="line">import &#123; ref &#125; from &quot;vue&quot;;</span><br><span class="line">const found = ref(true);</span><br><span class="line">&lt;/script&gt;</span><br><span class="line">&lt;template&gt;</span><br><span class="line">  &lt;p v-if=&quot;found&quot;&gt;找到商品&lt;/p&gt;</span><br><span class="line">  &lt;p v-else&gt;没有找到&lt;/p&gt;</span><br><span class="line">&lt;/template&gt;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-7"><a href="#读懂这段代码-7" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>found</code> 为 <code>true</code> 时显示”找到商品”，改成 <code>false</code> 就显示”没有找到”。<code>v-if</code> 后面写的是一个判断条件。</p>
+<h2 id="9-v-for：列表渲染"><a href="#9-v-for：列表渲染" class="headerlink" title="9. v-for：列表渲染"></a>9. <code>v-for</code>：列表渲染</h2><h3 id="它是什么、有什么用-8"><a href="#它是什么、有什么用-8" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p><code>v-for</code> 把数组里的每一项生成一份相同的 HTML，常用来显示商品列表、订单列表。写法是 <code>v-for=&quot;item in items&quot;</code>，<code>:key</code> 给每一项贴一个唯一标签。</p>
+<h3 id="最小示例-8"><a href="#最小示例-8" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">&lt;script setup&gt;</span><br><span class="line">const items = [&quot;键盘&quot;, &quot;鼠标&quot;];</span><br><span class="line">&lt;/script&gt;</span><br><span class="line">&lt;template&gt;</span><br><span class="line">  &lt;li v-for=&quot;(item, i) in items&quot; :key=&quot;i&quot;&gt;&#123;&#123; i &#125;&#125; - &#123;&#123; item &#125;&#125;&lt;/li&gt;</span><br><span class="line">&lt;/template&gt;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-8"><a href="#读懂这段代码-8" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>数组有两项，就生成两个 <code>&lt;li&gt;</code>，显示 <code>0 - 键盘</code> 和 <code>1 - 鼠标</code>。<code>i</code> 是序号，<code>:key</code> 帮助 Vue 区分每一项，先照着写即可。</p>
+<h2 id="10-computed：计算属性"><a href="#10-computed：计算属性" class="headerlink" title="10. computed：计算属性"></a>10. <code>computed</code>：计算属性</h2><h3 id="它是什么、有什么用-9"><a href="#它是什么、有什么用-9" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p><code>computed</code> 用来根据已有数据算出新数据，而且会自动跟着变。适合做拼接、求和、过滤这种”派生值”。</p>
+<h3 id="最小示例-9"><a href="#最小示例-9" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">&lt;script setup&gt;</span><br><span class="line">import &#123; ref, computed &#125; from &quot;vue&quot;;</span><br><span class="line">const price = ref(99);</span><br><span class="line">const total = computed(() =&gt; price.value * 2);</span><br><span class="line">&lt;/script&gt;</span><br><span class="line">&lt;template&gt;&lt;p&gt;总价：&#123;&#123; total &#125;&#125;&lt;/p&gt;&lt;/template&gt;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-9"><a href="#读懂这段代码-9" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p><code>total</code> 由 <code>price</code> 算出来；<code>price</code> 一变，<code>total</code> 自动重算，页面显示 <code>总价：198</code>。模板里直接写 <code>total</code>，不写 <code>.value</code>。</p>
+<h2 id="11-props：父组件传数据给子组件"><a href="#11-props：父组件传数据给子组件" class="headerlink" title="11. props：父组件传数据给子组件"></a>11. <code>props</code>：父组件传数据给子组件</h2><h3 id="它是什么、有什么用-10"><a href="#它是什么、有什么用-10" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p><code>props</code> 是子组件接收外部数据的入口。父组件在标签上写属性，子组件用 <code>defineProps</code> 声明后，就能在模板里用这个值。</p>
+<h3 id="最小示例-10"><a href="#最小示例-10" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">&lt;!-- 父组件里 --&gt;</span><br><span class="line">&lt;Child name=&quot;键盘&quot; /&gt;</span><br><span class="line"></span><br><span class="line">&lt;!-- 子组件 Child.vue --&gt;</span><br><span class="line">&lt;script setup&gt;</span><br><span class="line">const props = defineProps(&#123; name: String &#125;);</span><br><span class="line">&lt;/script&gt;</span><br><span class="line">&lt;template&gt;&lt;p&gt;商品：&#123;&#123; props.name &#125;&#125;&lt;/p&gt;&lt;/template&gt;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-10"><a href="#读懂这段代码-10" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>父组件传 <code>name=&quot;键盘&quot;</code>，子组件显示”商品：键盘”。<code>defineProps</code> 在 <code>script setup</code> 里不用 import。</p>
+<h2 id="12-emit：子组件通知父组件"><a href="#12-emit：子组件通知父组件" class="headerlink" title="12. emit：子组件通知父组件"></a>12. <code>emit</code>：子组件通知父组件</h2><h3 id="它是什么、有什么用-11"><a href="#它是什么、有什么用-11" class="headerlink" title="它是什么、有什么用"></a>它是什么、有什么用</h3><p><code>emit</code> 和 props 方向相反：子组件用它向父组件”喊话”，把数据带出去。子组件用 <code>defineEmits</code> 声明事件名并触发，父组件用 <code>@事件名</code> 接住。</p>
+<h3 id="最小示例-11"><a href="#最小示例-11" class="headerlink" title="最小示例"></a>最小示例</h3><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">&lt;!-- 子组件 Child.vue --&gt;</span><br><span class="line">&lt;script setup&gt;</span><br><span class="line">const emit = defineEmits([&quot;add&quot;]);</span><br><span class="line">&lt;/script&gt;</span><br><span class="line">&lt;button @click=&quot;emit(&#x27;add&#x27;, &#x27;键盘&#x27;)&quot;&gt;加入&lt;/button&gt;</span><br><span class="line"></span><br><span class="line">&lt;!-- 父组件 --&gt;</span><br><span class="line">&lt;Child @add=&quot;name =&gt; console.log(name)&quot; /&gt;</span><br></pre></td></tr></table></figure>
+
+<h3 id="读懂这段代码-11"><a href="#读懂这段代码-11" class="headerlink" title="读懂这段代码"></a>读懂这段代码</h3><p>点子组件的按钮，<code>emit(&#39;add&#39;, &#39;键盘&#39;)</code> 把”键盘”传给父组件，父组件的 <code>@add</code> 收到后打印出来。事件名 <code>add</code> 两边要写一致。</p>
+<hr>
+<h2 id="速查表：这些知识在项目中通常出现在哪里"><a href="#速查表：这些知识在项目中通常出现在哪里" class="headerlink" title="速查表：这些知识在项目中通常出现在哪里"></a>速查表：这些知识在项目中通常出现在哪里</h2><table>
+<thead>
+<tr>
+<th>知识点</th>
+<th>常见位置</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>HTML 标签 &#x2F; CSS 样式</td>
+<td>所有 <code>.vue</code> 的 <code>template</code> 和 <code>style</code> 块</td>
+</tr>
+<tr>
+<td>JS 变量、对象、数组、函数</td>
+<td><code>script setup</code> 里的数据和逻辑</td>
+</tr>
+<tr>
+<td>单文件组件</td>
+<td>每个 <code>.vue</code> 页面或组件文件</td>
+</tr>
+<tr>
+<td>模板插值</td>
+<td>页面上显示文字、金额、名称的地方</td>
+</tr>
+<tr>
+<td>ref</td>
+<td>会被修改的数据：计数、开关、输入值</td>
+</tr>
+<tr>
+<td><code>@click</code></td>
+<td>按钮、链接等交互处</td>
+</tr>
+<tr>
+<td><code>v-model</code></td>
+<td>输入框、下拉框等表单控件</td>
+</tr>
+<tr>
+<td><code>v-if</code></td>
+<td>按状态显示或隐藏区块</td>
+</tr>
+<tr>
+<td><code>v-for</code></td>
+<td>商品列表、订单列表、菜单</td>
+</tr>
+<tr>
+<td><code>computed</code></td>
+<td>总价、筛选结果等由别的数据算出的值</td>
+</tr>
+<tr>
+<td><code>props</code></td>
+<td>子组件里 <code>defineProps</code>，父组件标签上的属性</td>
+</tr>
+<tr>
+<td><code>emit</code></td>
+<td>子组件里 <code>defineEmits</code>，父组件标签上的 <code>@事件</code></td>
+</tr>
+</tbody></table>
+]]></content>
+      <categories>
+        <category>学习</category>
+        <category>前端</category>
+      </categories>
+      <tags>
+        <tag>Vue</tag>
       </tags>
   </entry>
 </search>
