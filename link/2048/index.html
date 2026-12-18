@@ -45,6 +45,26 @@ position:absolute;}
 position:absolute;}
 #backbutton{display:inline-block;margin:10px 6px 0;color:#8f7a66;font-family:Arial;font-size:14px;text-decoration:none;letter-spacing:.5px;}
 #backbutton:hover{color:#776e65;text-decoration:underline;}
+
+/* 游戏结束弹框 —— 与棋盘同一套暖棕配色，顶部压一条强调色 */
+#gameover-mask{position:fixed;left:0;top:0;right:0;bottom:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(60,50,40,.45);padding:20px;visibility:hidden;opacity:0;transition:opacity .22s ease,visibility .22s;}
+#gameover-mask.on{visibility:visible;opacity:1;}
+#gameover-dialog{position:relative;overflow:hidden;width:min(320px,100%);background:#faf8f0;border:2px solid #8f7a66;border-radius:14px;box-shadow:0 18px 45px rgba(60,50,40,.28);padding:26px 24px 22px;text-align:center;transform:translateY(12px) scale(.96);opacity:0;transition:transform .28s cubic-bezier(.2,.9,.25,1.15),opacity .2s ease;}
+#gameover-dialog:before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:#8f7a66;}
+#gameover-mask.on #gameover-dialog{transform:none;opacity:1;}
+#gameover-dialog h2{margin:0 0 4px;font-family:"Trebuchet MS",Arial,sans-serif;font-size:26px;color:#776e65;letter-spacing:.5px;}
+#gameover-dialog .sub{margin:0 0 18px;color:#9a8b7a;font-size:13px;}
+#gameover-dialog .stats{display:flex;gap:10px;margin-bottom:20px;}
+#gameover-dialog .stat{flex:1;background:#eee4da;border-radius:10px;padding:10px 6px;}
+#gameover-dialog .stat b{display:block;font-family:Arial;font-size:24px;color:#776e65;line-height:1.2;}
+#gameover-dialog .stat span{font-size:12px;color:#9a8b7a;}
+#gameover-dialog .acts{display:flex;gap:10px;}
+#gameover-dialog button{flex:1;border:0;border-radius:9px;padding:11px 8px;font-family:inherit;font-size:14px;cursor:pointer;transition:filter .15s,transform .1s;}
+#gameover-dialog button:hover{filter:brightness(1.06);}
+#gameover-dialog button:active{transform:translateY(1px);}
+#go-retry{background:#8f7a66;color:#fff;}
+#go-close{background:#eee4da;color:#776e65;}
+@media (prefers-reduced-motion:reduce){#gameover-mask,#gameover-dialog{transition:none;}}
 </style>
 <link rel="stylesheet" href="/css/site-loading.css"></head>
 <body><div id="site-loading" role="status" aria-live="polite" aria-label="页面加载中">
@@ -59,7 +79,7 @@ position:absolute;}
 <!-- ========== 顶部：重新开始按钮与得分 ========== -->
 <div class="header">
     <a href="/link/" id="backbutton">← 返回小游戏</a>
-    <a href="javascript:newgame();" id="newgamebutton"  onclick="newgame()">重新开始</a>
+    <a href="javascript:void(0);" id="newgamebutton" onclick="newgame()">重新开始</a>
     <p>得分:<span id="score">0</span> · 最高分:<span id="best">0</span></p>
 </div>
 
@@ -86,6 +106,22 @@ position:absolute;}
     <div class="grid-cell" id="grid-cell-3-3"></div>
 </div>
 
+<!-- ========== 游戏结束弹框 ========== -->
+<div id="gameover-mask">
+    <div id="gameover-dialog" role="dialog" aria-modal="true" aria-labelledby="go-title">
+        <h2 id="go-title">游戏结束</h2>
+        <p class="sub">棋盘已满，没有可以合并的方块了</p>
+        <div class="stats">
+            <div class="stat"><b id="go-score">0</b><span>本局得分</span></div>
+            <div class="stat"><b id="go-best">0</b><span>最高分</span></div>
+        </div>
+        <div class="acts">
+            <button type="button" id="go-retry">再来一局</button>
+            <button type="button" id="go-close">看看棋盘</button>
+        </div>
+    </div>
+</div>
+
 <script>
 /* ==========================================================
    jQuery 1.9.0（原 js/jquery.min.js，已内联）
@@ -104,10 +140,15 @@ position:absolute;}
    —— 不含任何界面操作，纯计算，逻辑层与显示层都依赖它
    ========================================================== */
 
-/* 棋盘尺寸全部以屏幕可用宽度为基准换算
-   —— 取 screen.availWidth 而不是 innerWidth，避免手机浏览器地址栏伸缩导致棋盘跳动
+/* 棋盘尺寸取「屏幕宽度」和「可用高度」中较小的一边为基准
+   —— 横屏时 availWidth 是长边，只按宽度算棋盘会超出屏幕高度
+   —— 预留 130px 给顶部标题、按钮和得分
    —— cellSapce 是原作者的拼写（space），三处文件统一使用，这里保持一致 */
-documentWidth=window.screen.availWidth;
+function calcDocumentWidth(){
+    var usableHeight=window.innerHeight-130;
+    return Math.max(240,Math.min(window.innerWidth,window.screen.availWidth,usableHeight));
+}
+var documentWidth=calcDocumentWidth();
 gridContainerWidth=0.92*documentWidth;
 cellSideLength=0.18*documentWidth;
 cellSapce=0.04*documentWidth;
@@ -333,11 +374,33 @@ var starty=0;
 var endx=0;
 var endy=0;
 
-/* DOM 就绪后：先按屏幕改尺寸，再开一局 */
+/* DOM 就绪后：先按屏幕改尺寸，再开一局，并监听横竖屏切换 */
 $(document).ready(function () {
     prepareForMobile();
     resumeOrNew();
+    window.addEventListener('resize',handleResize);
+    window.addEventListener('orientationchange',handleResize);
+    $("#go-retry").on("click",function(){ closeGameOver(); newgame(); });
+    $("#go-close").on("click",closeGameOver);
 });
+
+/* 尺寸变化后重新排版
+   —— 防抖，避免地址栏伸缩时反复重算
+   —— 只动布局，盘面数据保持不变 */
+var resizeTimer=null;
+function handleResize(){
+    clearTimeout(resizeTimer);
+    resizeTimer=setTimeout(function(){
+        var next=calcDocumentWidth();
+        if(Math.abs(next-documentWidth)<10) return;
+        documentWidth=next;
+        gridContainerWidth=0.92*documentWidth;
+        cellSideLength=0.18*documentWidth;
+        cellSapce=0.04*documentWidth;
+        prepareForMobile();
+        if(board.length===4) updateBoardView();
+    },200);
+}
 
 /* 有可用存档就接着玩，否则开新局
    —— 存档的 board 必须是 4×4，且至少落了一个数字 */
@@ -381,6 +444,7 @@ function prepareForMobile(){
 
 /* 开新局：清盘面 + 生成两枚初始数字 */
 function newgame(){
+    closeGameOver();
     init();
     generateOneNumber();
     generateOneNumber();
@@ -491,8 +555,11 @@ function generateOneNumber(){
 /* 键盘输入：方向键对应四个移动方向
    —— 有实际移动才继续：210ms 后补一枚新数字（等移动动画走完），
       300ms 后再判一次是否死局
-   —— preventDefault 阻止页面跟着方向键滚动 */
+   —— preventDefault 阻止页面跟着方向键滚动
+   —— 弹框打开时方向键不再操作棋盘，Esc 关闭弹框 */
 $(document).keydown(function(event){
+    if(event.keyCode===27){ closeGameOver(); return; }
+    if($("#gameover-mask").hasClass("on")) return;
     switch (event.keyCode){
         case 37:
             event.preventDefault();
@@ -529,18 +596,19 @@ $(document).keydown(function(event){
 
 });
 
-/* 触摸输入：按下记起点，抬起算位移
-   —— 横纵位移都没到屏幕宽度的 30% 视为误触，直接忽略
-   —— 位移大的那个轴决定方向，与键盘走同一套 moveX 流程
-   —— preventDefault 阻止页面被拖动 */
-document.addEventListener('touchstart',function(event){
+/* 触摸输入：只在棋盘区域内接管手势
+   —— 不绑在 document 上，否则全局 preventDefault 会吃掉按钮和返回链接的点击
+   —— 阈值按格子边长算，不再按屏幕宽度，避免平板/横屏上划不动
+   —— 位移大的那个轴决定方向，与键盘走同一套 moveX 流程 */
+$('#grid-container').on('touchstart',function(event){
+    if(event.touches.length!==1) return;
     event.preventDefault();
     startx=event.touches[0].pageX;
     starty=event.touches[0].pageY;
 });
 
 
-document.addEventListener('touchend',function(event){
+$('#grid-container').on('touchend',function(event){
 
     event.preventDefault();
     endx=event.changedTouches[0].pageX;
@@ -548,8 +616,9 @@ document.addEventListener('touchend',function(event){
 
     var deltax=endx-startx;
     var deltay=endy-starty;
+    var threshold=Math.max(30,cellSideLength*0.5);
 
-    if(Math.abs(deltax)<0.3*documentWidth&&Math.abs(deltay)<0.3*documentWidth){
+    if(Math.abs(deltax)<threshold&&Math.abs(deltay)<threshold){
         return ;
     }
     if(Math.abs(deltax)>Math.abs(deltay)){
@@ -593,9 +662,15 @@ function isgameover(){
     }
 }
 
-/* 结束提示 */
+/* 结束提示：用页面内弹框替掉阻塞式 alert */
 function gameover(){
-    alert("Gameover!");
+    $("#go-score").text(score);
+    $("#go-best").text(bestScore);
+    $("#gameover-mask").addClass("on");
+    $("#go-retry").focus();
+}
+function closeGameOver(){
+    $("#gameover-mask").removeClass("on");
 }
 
 /* ==========================================================
