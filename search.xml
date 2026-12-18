@@ -1348,7 +1348,7 @@ git commit -m &quot;增加了22222222222&quot;   &quot;&quot;里面内容要改�
 <p>天数由浏览器算，不在构建期固化：脚本取 <code>data-publishDate</code> 与当前时间做差、向下取整，后缀「天」来自语言文件里 <code>aside.card_webinfo.runtime.unit</code>。同一份产物在不同日期访问，数字自己变，不需要重新部署。触发条件写在主题的 <code>js/main.js</code> 里，<code>GLOBAL_CONFIG.runtime</code> 有值才会执行。</p>
 <p>这张卡只在首页与页面侧栏渲染。文章页的侧栏走另一条分支，只有作者卡、目录、最新文章那几块，看不到运行天数，核对时以首页为准。</p>
 <p>本站侧栏的开关现状，右栏、移动端显示、收起按钮都开着：</p>
-<table><thead><tr><th>卡片</th><th>本站取值</th></tr></thead><tbody><tr><td>card_author</td><td>开，description 留空，按钮 icon 为 fab fa-github、文字「关注我」、链接指向 GitHub 主页</td></tr><tr><td>card_announcement</td><td>关</td></tr><tr><td>card_recent_post</td><td>开，limit 5，sort 为 date</td></tr><tr><td>card_categories</td><td>关</td></tr><tr><td>card_tags</td><td>关</td></tr><tr><td>card_archives</td><td>开，type 为 monthly</td></tr><tr><td>card_newest_comments</td><td>关</td></tr><tr><td>card_post_series</td><td>开</td></tr><tr><td>card_webinfo</td><td>开，文章数目、运行时间、最后更新时间由三个开关控制；卡片里还多出本站访客数与总浏览量两行，数据来自 busuanzi，实际顺序是文章数目、运行时间、访客数、浏览量、最后更新时间</td></tr><tr><td>busuanzi</td><td>三项都 true，运行时向 busuanzi 取数，取不到就显示空</td></tr><tr><td>runtime_date</td><td>2024-07-18 00:00:00，站点信息里显示运行天数</td></tr></tbody></table>
+<table><thead><tr><th>卡片</th><th>本站取值</th></tr></thead><tbody><tr><td>card_author</td><td>开，description 留空，按钮 icon 为 fab fa-github、文字「关注我」、链接指向 GitHub 主页</td></tr><tr><td>card_announcement</td><td>关</td></tr><tr><td>card_recent_post</td><td>开，limit 5，sort 为 date</td></tr><tr><td>card_categories</td><td>关</td></tr><tr><td>card_tags</td><td>关</td></tr><tr><td>card_archives</td><td>开，type 为 monthly</td></tr><tr><td>card_newest_comments</td><td>关</td></tr><tr><td>card_post_series</td><td>开</td></tr><tr><td>card_webinfo</td><td>开，文章数目、运行时间、最后更新时间由三个开关控制；卡片里还多出本站访客数与总浏览量两行，数据由 Vercount 回填，兼容不蒜子的 DOM id，实际顺序是文章数目、运行时间、访客数、浏览量、最后更新时间</td></tr><tr><td>busuanzi</td><td>三项都 true，脚本地址由 <code>CDN.option.busuanzi</code> 指向 Vercount；接口失败时两行一直显示加载圆圈</td></tr><tr><td>runtime_date</td><td>2024-07-18 00:00:00，站点信息里显示运行天数</td></tr></tbody></table>
 
 <p><em>侧栏现状</em></p>
 <p>只留作者、最新文章、归档、站点信息四张卡，版面就稳在首屏一屏内。分类与标签不重复铺一遍，首页顶部菜单已经能跳。</p>
@@ -1559,12 +1559,14 @@ git commit -m &quot;增加了22222222222&quot;   &quot;&quot;里面内容要改�
 <h2 id="运行时外部依赖"><a href="#运行时外部依赖" class="headerlink" title="运行时外部依赖"></a>运行时外部依赖</h2><p>静态资源全部本地，下面三处仍要在运行时出网。它们失败都是静默的，复现时按这张表判断是不是环境问题：</p>
 <table><thead><tr><th>来源</th><th>由哪项配置触发</th><th>取不到时</th></tr></thead><tbody>
 <tr><td>sdk.jinrishici.com</td><td><code>subtitle.source: 3</code></td><td>首页副标题空着</td></tr>
-<tr><td>busuanzi.ibruce.info</td><td><code>busuanzi</code> 三项 true</td><td>站点信息里的 PV/UV 是空</td></tr>
+<tr><td>events.vercount.one</td><td><code>busuanzi</code> 三项 true + <code>CDN.option.busuanzi</code></td><td>站点信息 PV/UV 与文章页阅读量一直转圈</td></tr>
 <tr><td>api.injahow.cn</td><td><code>inject.bottom</code> 的播放器 div</td><td>播放器有条，没有曲目</td></tr>
 </tbody></table>
 
 <p><em>外部依赖</em></p>
-<p>要断网也保持版面稳定：<code>subtitle.source</code> 改 false 并给 <code>sub</code> 填本地句子、<code>busuanzi</code> 三项改 false、播放器那一项不注入，<code>aplayerInject.enable</code> 关掉。</p>
+<p>要断网也保持版面稳定：<code>subtitle.source</code> 改 false 并给 <code>sub</code> 填本地句子、<code>busuanzi</code> 三项改 false、播放器那一项不注入，<code>aplayerInject.enable</code> 关掉。统计那三项开着又取不到数据时，页面不会退化成空白，而是留在加载圆圈上。</p>
+<h3 id="访客数与阅读量一直转圈"><a href="#访客数与阅读量一直转圈" class="headerlink" title="访客数与阅读量一直转圈"></a>访客数与阅读量一直转圈</h3><p><code>busuanzi</code> 三项为 true 时，模板先给 <code>busuanzi_value_site_uv</code>、<code>busuanzi_value_site_pv</code> 和文章页的 <code>busuanzi_value_page_pv</code> 放一个 spinner，数字要等脚本异步回填。旧的不蒜子域名 <code>busuanzi.ibruce.info</code> 近年频繁 502，JSONP 回调不触发，圆圈就一直转；文章页阅读量和侧栏两项走的是同一个脚本，所以会一起失效。</p>
+<p>本站把 <code>CDN.option.busuanzi</code> 设为 <code>https://events.vercount.one/js</code>，由 Vercount 兼容这三个 id 并回填数字，首次访问会从不蒜子迁移历史数据。改完生成一次，在 <code>public/</code> 里搜 <code>events.vercount.one/js</code> 确认脚本地址已替换；线上仍转圈时先看接口是否可达，不要把三个开关关掉当成修复。</p>
 <h2 id="没有配的东西"><a href="#没有配的东西" class="headerlink" title="没有配的东西"></a>没有配的东西</h2><p>为免照着改的时候多找，这些项本站是关着或留空的：友情链接页没建，<code>source/_data/link.yml</code> 不存在；<code>social</code> 留空；<code>lightbox</code> 留空，图片不能点大图；<code>lazyload.enable: false</code>；<code>wordcount.enable: false</code>；<code>comments.use</code> 留空，全站不显示评论模块；<code>post_edit.enable: false</code>。</p>
 <p>上面这些值全部与主题默认一致，所以都不在差异清单里；<code>link.yml</code> 是本站没建文件，主题侧本来也没有这一项。</p>
 ]]></content>

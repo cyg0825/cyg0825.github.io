@@ -125,4 +125,5 @@ grep -r '<figure class="highlight' public --include=*.html | wc -l
 | 音乐播放器不出现 | 播放器注入在 `inject.bottom`，放 `head` 时 DOM 还不存在；同时确认 `aplayerInject.enable` 为 `true`（981 行） |
 | 头像/字体/打字机加载失败 | 本机访问不到公共 CDN，这类资源一律走 `CDN.option` 指向 `source/assets` 等本地目录 |
 | 侧栏运行天数不显示 | 开关是 `aside.card_webinfo.runtime_date`，留空即不显示 |
+| 侧栏 PV/UV 或文章阅读量一直转圈 | 旧不蒜子接口 502，`CDN.option.busuanzi` 应指向 `https://events.vercount.one/js`；生成后在 `public/` 里确认脚本地址已替换 |
 | 线上还是旧内容 | Pages 重建未完成，先比对远端提交号再等构建 |
