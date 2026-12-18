@@ -38,7 +38,7 @@ width:100px;padding:10px 10px;background-color:#8f7a66;font-family:Arial;color:w
    —— .number-cell 的 line-height 与 height 取同一值，数字才会垂直居中
    ========================================================== */
 #grid-container{width:460px;height:460px;padding:50px;margin:5px auto;background-color:#bbada0;
-border-radius:10px;position:relative;}
+border-radius:10px;position:relative;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;}
 .grid-cell{width:100px;height:100px;border-radius:6px;background-color:#ccc0b3;
 position:absolute;}
 .number-cell{border-radius:6px;width:100px;height:100px;font-family:Arial;font-weight:bold;font-size:60px;line-height:100px;text-align:center;
@@ -601,18 +601,20 @@ $(document).keydown(function(event){
    —— 阈值按格子边长算，不再按屏幕宽度，避免平板/横屏上划不动
    —— 位移大的那个轴决定方向，与键盘走同一套 moveX 流程 */
 $('#grid-container').on('touchstart',function(event){
-    if(event.touches.length!==1) return;
+    var oe=event.originalEvent||event;
+    if(!oe.touches||oe.touches.length!==1) return;
     event.preventDefault();
-    startx=event.touches[0].pageX;
-    starty=event.touches[0].pageY;
+    startx=oe.touches[0].pageX;
+    starty=oe.touches[0].pageY;
 });
 
 
 $('#grid-container').on('touchend',function(event){
-
+    var oe=event.originalEvent||event;
+    if(!oe.changedTouches||oe.changedTouches.length===0) return;
     event.preventDefault();
-    endx=event.changedTouches[0].pageX;
-    endy=event.changedTouches[0].pageY;
+    endx=oe.changedTouches[0].pageX;
+    endy=oe.changedTouches[0].pageY;
 
     var deltax=endx-startx;
     var deltay=endy-starty;
