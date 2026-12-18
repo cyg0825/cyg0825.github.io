@@ -440,6 +440,12 @@ function prepareForMobile(){
     $('.grid-cell').css('width',cellSideLength);
     $('.grid-cell').css('height',cellSideLength);
     $('.grid-cell').css('border-radius',0.02*cellSideLength);
+    /* 底格坐标也在这里统一摆好：刷新恢复存档（不走 init）和尺寸变化后都能对齐 */
+    for(var r=0;r<4;r++){
+        for(var c=0;c<4;c++){
+            $('#grid-cell-'+r+'-'+c).css({top:getPosTop(r,c),left:getPosLeft(r,c)});
+        }
+    }
 }
 
 /* 开新局：清盘面 + 生成两枚初始数字 */
