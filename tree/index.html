@@ -1210,37 +1210,40 @@ let video=$('#video'), lmc=$('#lm'), lg=lmc.getContext('2d');
 let lastVT=-1, gest={k:'',n:0}, pinchOn=false, palmX=null;
 const gTag=$('#gTag');
 const MODEL_LOCAL='./hand_landmarker.task';
-// 模型走 jsdelivr 的 npm 镜像（实测约 1MB/s，且带 CORS），本地与 Google 仅作回退
+// 同源优先：运行库与 wasm 放在本站 tree/vision/ 下，省掉外网 CDN 的首包等待；CDN 仅作回退
+const LOCAL_BASE=new URL('vision', location.href).href;
 const MODEL_CDN='https://gcore.jsdelivr.net/npm/ptmaker-vision-models@1.1.0/hand_landmarker.task';
 const MODEL_CDN2='https://testingcf.jsdelivr.net/npm/ptmaker-vision-models@1.1.0/hand_landmarker.task';
 const MODEL_UNPKG='https://unpkg.com/ptmaker-vision-models@1.1.0/hand_landmarker.task';
 const MODEL_BASE='https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/';
 const MODEL_REMOTE=MODEL_BASE+'hand_landmarker.task';
-// 国内访问 cdn.jsdelivr.net 常被 TLS 阻断，优先用实测可达的镜像
-const VISION_CDNS=[
-  'https://unpkg.com/@mediapipe/tasks-vision@0.10.14',
-  'https://gcore.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14',
-  'https://fastly.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14'
+// file:// 下不能动态 import 本地文件，这时直接走公共镜像
+// 本地包用 .js 后缀（多数静态服务器不给 .mjs 发 JS MIME，动态 import 会直接失败）；外网包保持 .mjs
+const VISION_SRCS=[
+  ...(location.protocol==='file:'?[]:[{base:LOCAL_BASE,main:'vision_bundle.js'}]),
+  {base:'https://unpkg.com/@mediapipe/tasks-vision@0.10.14',main:'vision_bundle.mjs'},
+  {base:'https://gcore.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14',main:'vision_bundle.mjs'},
+  {base:'https://fastly.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14',main:'vision_bundle.mjs'}
 ];
 function handStatus(t){ if(gTag&&gTag.textContent!==t) gTag.textContent=t; }
 async function loadVision(){
   let lastErr;
-  for(const base of VISION_CDNS){
+  for(const src of VISION_SRCS){
     try{
-      const V=await import(base+'/vision_bundle.mjs');
-      return {V,fsr:await V.FilesetResolver.forVisionTasks(base+'/wasm')};
+      const V=await import(src.base+'/'+src.main);
+      return {V,fsr:await V.FilesetResolver.forVisionTasks(src.base+'/wasm')};
     }
-    catch(e){ lastErr=e; console.warn('vision cdn unavailable:',base,e); }
+    catch(e){ lastErr=e; console.warn('vision cdn unavailable:',src.base,e); }
   }
   throw lastErr;
 }
 async function createLandmarker(V,fsr){
-  // GPU 在部分集显/Safari 上会长时间挂起，统一用 CPU；模型按 CDN 速度依次回退
+  // GPU 在部分集显/Safari 上会长时间挂起，统一用 CPU；本地模型优先，其次按 CDN 依次回退
   const CFGS=[
+    ...(location.protocol==='file:'?[]:[{modelAssetPath:MODEL_LOCAL,delegate:'CPU'}]),
     {modelAssetPath:MODEL_CDN,delegate:'CPU'},
     {modelAssetPath:MODEL_CDN2,delegate:'CPU'},
     {modelAssetPath:MODEL_UNPKG,delegate:'CPU'},
-    {modelAssetPath:MODEL_LOCAL,delegate:'CPU'},
     {modelAssetPath:MODEL_REMOTE,delegate:'CPU'}
   ];
   for(const cfg of CFGS){
@@ -1249,6 +1252,26 @@ async function createLandmarker(V,fsr){
   }
   throw new Error('hand landmarker init failed');
 }
+// 模型只加载一次：点击按钮和后台预热共用同一个 Promise，避免重复下载
+let handLoadP=null;
+function ensureHand(){
+  if(landmarker) return Promise.resolve(landmarker);
+  if(!handLoadP){
+    handLoadP=(async()=>{ const {V,fsr}=await loadVision(); landmarker=await createLandmarker(V,fsr); return landmarker; })();
+    handLoadP.catch(()=>{ handLoadP=null; });
+  }
+  return handLoadP;
+}
+// 首次交互后在后台静默预热运行库与模型，点“隔空手势”时基本秒开；省流量模式跳过
+let handWarm=false;
+function warmHand(){
+  if(handWarm||landmarker||handBusy||handLoadP) return;
+  try{ if(navigator.connection&&navigator.connection.saveData) return; }catch(e){}
+  handWarm=true;
+  ensureHand().catch(()=>{});
+}
+addEventListener('pointerdown',warmHand,{capture:true,passive:true});
+addEventListener('keydown',warmHand,{capture:true});
 $('#bCam').addEventListener('click',async()=>{
   const b=$('#bCam');
   if(handBusy) return;
@@ -1270,7 +1293,7 @@ $('#bCam').addEventListener('click',async()=>{
     stream=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'}});
     video.srcObject=stream; await video.play(); $('#cam').classList.add('on');
     stage='model';
-    if(!landmarker){ handStatus('模型加载中…'); const {V,fsr}=await loadVision(); landmarker=await createLandmarker(V,fsr); }
+    if(!landmarker){ handStatus('模型加载中…'); await ensureHand(); }
     clearTimeout(handTipTimer); handOn=true; b.classList.add('act'); handStatus('识别中');
   }catch(err){
     console.warn('camera / hand tracking unavailable',err);
@@ -1304,8 +1327,18 @@ function trackHand(){
       if(k==='pinch'&&mixT>.5&&!pinchOn){ pinchOn=true; focus=nearestPhoto(); }
     }
     if(k!=='pinch'&&pinchOn&&gest.n===5){ pinchOn=false; if(k==='open') focus=null; }
-    // 手掌左右移动驱动场景旋转，画面镜像后方向更直觉
-    const x=1-L[9].x; if(k==='open'){ angV+=(x-.5)*dt0()*6; }
+    // 手掌左右移动直接旋转场景：和鼠标拖动同一套手感（角度增量 + 惯性）
+    // 树体与散开状态都生效；镜像后方向更直觉；捏合时只取景不旋转，无手时 palmX 已归零
+    const x=1-L[9].x;
+    if(k==='pinch'||palmX===null){ palmX=x; }
+    else{
+      const dx=x-palmX; palmX=x;
+      if(Math.abs(dx)>.0015){
+        const d=dx*3.6;
+        angle+=d;
+        angV=clamp(angV*.5+d/.016*.5,-4,4);
+      }
+    }
   }catch(e){ console.warn('hand tracking frame skipped',e); }
 }
 function dt0(){ return 1/60; }
