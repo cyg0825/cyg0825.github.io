@@ -1,4 +1,24 @@
 (function() {
+    /* =======================================================
+       本地图片与自定义文案 —— 首次进入由用户自己上传图片、填写祝福语
+       —— 都压缩/保存在浏览器 localStorage，不上传服务器，站点不再内置写真
+       ======================================================= */
+    var IMG_KEY='birthday-imgs-v1', TXT_KEY='birthday-wishes-v1';
+    var userImages=[];       // dataURL 数组
+    function loadUserImages(){
+        try{ var a=JSON.parse(localStorage.getItem(IMG_KEY)||'[]'); userImages=Array.isArray(a)?a:[]; }
+        catch(e){ userImages=[]; }
+    }
+    function storeUserImages(){ try{ localStorage.setItem(IMG_KEY,JSON.stringify(userImages)); }catch(e){} }
+    function hasUserImages(){ return userImages.length>0; }
+    function randomUserImage(){ return userImages.length?userImages[Math.floor(Math.random()*userImages.length)]:''; }
+    function loadUserWishes(){
+        try{ var a=JSON.parse(localStorage.getItem(TXT_KEY)||'[]'); return (Array.isArray(a)&&a.length)?a:null; }
+        catch(e){ return null; }
+    }
+    function storeUserWishes(list){ try{ localStorage.setItem(TXT_KEY,JSON.stringify(list)); }catch(e){} }
+    loadUserImages();
+
     var BIRTHDAY_WISHES = [
         "生日快乐！愿你一年比一年更美好",
         "愿所有的幸福都围绕着你，生日快乐！",
@@ -207,7 +227,7 @@
     }
 
     var isBirthday = isBirthdaySeason();
-    var ACTIVE_WISHES = isBirthday ? BIRTHDAY_WISHES : DAILY_WISHES;
+    var ACTIVE_WISHES = loadUserWishes() || (isBirthday ? BIRTHDAY_WISHES : DAILY_WISHES);
 
     var TIP_BG_COLORS = [
         'rgba(28, 40, 78, 0.72)', 'rgba(34, 32, 74, 0.72)', 'rgba(44, 34, 82, 0.72)',
@@ -229,7 +249,6 @@
     // 卡片尺寸不再写死：updateViewport() 按屏幕短边算出来，CSS 用 --card-* 变量同步渲染
     var WISH_W = 270;
     var WISH_H_MIN = 240;
-    var TOTAL_IMAGES = 21;
     // 音乐用网易云在线歌单（与博客左下角播放器同一歌单），通过 Meting 中转取流，本地不存音频
     var METING_API = 'https://api.injahow.cn/meting/?server=netease&type=playlist&id=9086662585';
     // 浏览器规定 play() 必须在用户点击瞬间调用才允许出声；歌单是异步加载的，
@@ -812,8 +831,7 @@
         if (!naturalW || naturalW === 0) return;
 
         var wishText = randomFrom(ACTIVE_WISHES);
-        var imgIdx = Math.floor(Math.random() * TOTAL_IMAGES);
-        var imgSrc = 'img/image' + imgIdx + '.jpg';
+        var imgSrc = randomUserImage();
         var bgColor = TIP_BG_COLORS[Math.floor(Math.random() * TIP_BG_COLORS.length)];
 
         var wishPopup = document.createElement('div');
@@ -824,19 +842,20 @@
             ? bgColor.replace(/0\.7\d+\)$/, '0.94)')
             : bgColor);
 
-        var wishImage = document.createElement('img');
-        wishImage.className = 'wish-image';
-        wishImage.src = imgSrc;
-        wishImage.alt = '祝福图片';
-        wishImage.onerror = function() {
-            this.style.display = 'none';
-        };
+        var wishImage = null;
+        if (imgSrc) {
+            wishImage = document.createElement('img');
+            wishImage.className = 'wish-image';
+            wishImage.src = imgSrc;
+            wishImage.alt = '祝福图片';
+            wishImage.onerror = function() { this.style.display = 'none'; };
+        }
 
         var wishTextEl = document.createElement('div');
         wishTextEl.className = 'wish-text';
         wishTextEl.textContent = wishText;
 
-        wishPopup.appendChild(wishImage);
+        if (wishImage) wishPopup.appendChild(wishImage);
         wishPopup.appendChild(wishTextEl);
 
         var pos = heartPositions[index % heartPositions.length];
@@ -970,21 +989,131 @@
     }
 
     function preloadAssets() {
-        var urls = [];
-        for (var i = 0; i < TOTAL_IMAGES; i++) {
-            urls.push('img/image' + i + '.jpg');
-        }
-        if (window.SiteLoading) {
-            // 全站加载页等这组祝福图片就绪后再淡出，避免露出空的图片框
-            window.SiteLoading.track(window.SiteLoading.preloadImages(urls));
-        } else {
-            for (var j = 0; j < urls.length; j++) {
-                var im = new Image();
-                im.src = urls[j];
-            }
-        }
+        // 图片来自用户本地图库（dataURL），无需网络预加载
         loadPlaylist();
         import('./cake3d.js').catch(function() {});
+    }
+
+    /* =======================================================
+       自定义设置弹层 —— 上传图片（可单张替换）+ 编辑祝福语，均存本地
+       ======================================================= */
+    var settingBox=null, replaceIdx=-1;
+    function compressImg(file){
+        return new Promise(function(resolve){
+            var fr=new FileReader();
+            fr.onload=function(){
+                var im=new Image();
+                im.onload=function(){
+                    var max=720, w=im.width, h=im.height;
+                    if(w>h){ if(w>max){ h=Math.round(h*max/w); w=max; } }
+                    else { if(h>max){ w=Math.round(w*max/h); h=max; } }
+                    var c=document.createElement('canvas'); c.width=w; c.height=h;
+                    c.getContext('2d').drawImage(im,0,0,w,h);
+                    resolve(c.toDataURL('image/jpeg',0.72));
+                };
+                im.onerror=function(){ resolve(''); };
+                im.src=fr.result;
+            };
+            fr.onerror=function(){ resolve(''); };
+            fr.readAsDataURL(file);
+        });
+    }
+    function renderImgGrid(){
+        var g=document.getElementById('bsetImgs'); if(!g) return; g.innerHTML='';
+        userImages.forEach(function(src,i){
+            var cell=document.createElement('div'); cell.className='bs-cell';
+            cell.style.backgroundImage='url('+src+')';
+            cell.title='点击替换这张';
+            (function(idx){ cell.addEventListener('click',function(){
+                replaceIdx=idx; var inp=document.getElementById('bsetOne'); inp.click();
+            }); })(i);
+            g.appendChild(cell);
+        });
+        var add=document.createElement('div'); add.className='bs-add'; add.textContent='+';
+        add.title='添加图片'; add.addEventListener('click',function(){ document.getElementById('bsetFile').click(); });
+        g.appendChild(add);
+        document.getElementById('bsetCount').textContent='共 '+userImages.length+' 张';
+    }
+    function openSetting(){
+        if(!settingBox){
+            settingBox=document.createElement('div'); settingBox.id='bsetting'; settingBox.hidden=true;
+            settingBox.innerHTML=
+                '<div class="bs-card">'+
+                '<div class="bs-head"><h2>自定义祝福</h2><button class="bs-x" id="bsClose">×</button></div>'+
+                '<p class="bs-tip">图片和祝福语都只保存在这台设备的浏览器里，不会上传服务器；清掉站点数据会恢复默认。</p>'+
+                '<div class="bs-sec"><b>祝福图片</b><div class="bs-grid" id="bsetImgs"></div>'+
+                '<p class="bs-count" id="bsetCount"></p>'+
+                '<div class="bs-btns">'+
+                '<label class="bs-btn">选择图片<input type="file" id="bsetFile" accept="image/*" multiple hidden></label>'+
+                '<button class="bs-btn bs-del" id="bsClearImg">清空图片</button>'+
+                '</div><input type="file" id="bsetOne" accept="image/*" hidden></div>'+
+                '<div class="bs-sec"><b>祝福语</b><p class="bs-tip">一行一句，留空则恢复默认祝福语。</p>'+
+                '<textarea id="bsetText" rows="6" placeholder="每行写一句祝福语"></textarea>'+
+                '<div class="bs-btns"><button class="bs-btn bs-primary" id="bsSaveTxt">保存祝福语</button></div></div>'+
+                '</div>';
+            document.body.appendChild(settingBox);
+            document.getElementById('bsClose').addEventListener('click',closeSetting);
+            document.getElementById('bsetFile').addEventListener('change',onPickImgs);
+            document.getElementById('bsetOne').addEventListener('change',onReplaceImg);
+            document.getElementById('bsClearImg').addEventListener('click',function(){
+                userImages=[]; storeUserImages(); renderImgGrid(); toast('图片已清空');
+            });
+            document.getElementById('bsSaveTxt').addEventListener('click',saveWishes);
+            document.getElementById('bsetText').value=(loadUserWishes()||[]).join('\n');
+        }
+        renderImgGrid();
+        settingBox.hidden=false;
+    }
+    function closeSetting(){ if(settingBox) settingBox.hidden=true; }
+    function toast(msg){
+        var t=document.getElementById('bsetToast');
+        if(!t){ t=document.createElement('div'); t.id='bsetToast'; document.body.appendChild(t); }
+        t.textContent=msg; t.classList.add('on');
+        clearTimeout(t._t); t._t=setTimeout(function(){ t.classList.remove('on'); },1600);
+    }
+    function onPickImgs(e){
+        var files=Array.prototype.slice.call(e.target.files||[]); e.target.value='';
+        if(!files.length) return;
+        toast('处理中…');
+        var chain=Promise.resolve();
+        files.forEach(function(file){
+            chain=chain.then(function(){ return compressImg(file).then(function(d){
+                if(d){ userImages.push(d); storeUserImages(); renderImgGrid(); }
+            }); });
+        });
+        chain.then(function(){ toast('已保存 '+userImages.length+' 张'); });
+    }
+    function onReplaceImg(e){
+        var files=e.target.files||[]; e.target.value='';
+        if(!files.length||replaceIdx<0) return;
+        var idx=replaceIdx;
+        compressImg(files[0]).then(function(d){
+            if(!d) return;
+            userImages[idx]=d; storeUserImages(); renderImgGrid(); toast('已替换第 '+(idx+1)+' 张');
+        });
+    }
+    function saveWishes(){
+        var raw=document.getElementById('bsetText').value||'';
+        var list=raw.split(/\r?\n/).map(function(s){ return s.trim(); }).filter(Boolean);
+        if(!list.length){
+            try{ localStorage.removeItem(TXT_KEY); }catch(e){}
+            ACTIVE_WISHES=isBirthday?BIRTHDAY_WISHES:DAILY_WISHES;
+            toast('已恢复默认祝福语');
+        }else{
+            storeUserWishes(list); ACTIVE_WISHES=list;
+            toast('已保存 '+list.length+' 句祝福语');
+        }
+    }
+    /* 入口按钮：主窗口标题栏的自定义按钮 */
+    var setBtn=document.getElementById('bsetBtn');
+    if(setBtn) setBtn.addEventListener('click',openSetting);
+    /* 首次进入且没有任何图片时，轻提示一次（不强制） */
+    if(!hasUserImages()){
+        var hint=document.createElement('div');
+        hint.className='bset-hint'; hint.textContent='点标题旁的 ⋯ 可上传自己的图片和祝福语';
+        document.body.appendChild(hint);
+        setTimeout(function(){ hint.classList.add('on'); },3000);
+        setTimeout(function(){ hint.classList.remove('on'); },9000);
     }
 
     applySeasonCopy();
