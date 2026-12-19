@@ -1059,7 +1059,10 @@
                 '</div>';
             document.body.appendChild(settingBox);
             document.getElementById('bsClose').addEventListener('click',closeSetting);
-            document.getElementById('bsPickImgs').addEventListener('click',function(){
+            document.getElementById('bsPickImgs').addEventListener('click',function(e){
+                /* 文件输入框在 label 内部，点格子触发的 input 合成点击会冒泡上来，
+                   必须忽略，否则会把单格替换模式重置回多选 */
+                if(e.target!==this) return;
                 replaceIdx=-1;
                 var inp=document.getElementById('bsetFile'); if(inp) inp.multiple=true;
             });

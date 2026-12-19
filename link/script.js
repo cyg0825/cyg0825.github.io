@@ -264,7 +264,9 @@ function openFaceUpload(done){
       '</div>';
     document.body.appendChild(box);
     $('fuFile').addEventListener('change',onFacePick);
-    box.querySelector('.fu-pick').addEventListener('click',function(){
+    box.querySelector('.fu-pick').addEventListener('click',function(e){
+      /* 文件输入框在 label 内部，点格子触发的 input 合成点击会冒泡上来，忽略它 */
+      if(e.target!==this) return;
       _faceSlot=-1;
       var inp=$('fuFile'); if(inp) inp.multiple=true;
     });
