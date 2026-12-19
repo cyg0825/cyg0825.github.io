@@ -1108,12 +1108,18 @@
     var setBtn=document.getElementById('bsetBtn');
     if(setBtn) setBtn.addEventListener('click',openSetting);
     var fab=document.createElement('button');
-    fab.id='bsetFab'; fab.type='button'; fab.title='自定义图片和祝福语'; fab.setAttribute('aria-label','自定义');
-    fab.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.55A4 4 0 1 0 14 17.55V7h4V3h-6z"/><circle cx="7.2" cy="17.4" r="2.6"/><circle cx="15.2" cy="15" r="2.6"/></svg>';
+    fab.id='bsetFab'; fab.type='button'; fab.title='自定义图片和祝福语'; fab.setAttribute('aria-label','自定义图片和祝福语');
+    fab.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M4 17l5-4 3.5 3 3-2.5L20 18"/></svg><span class="fab-txt">自定义图片/祝福</span>';
     fab.addEventListener('click',openSetting);
     document.body.appendChild(fab);
-    /* 首次进入且没有任何图片时，轻提示一次（提示本身也可点） */
-    if(!hasUserImages()){
+    /* 首次打开页面时自动弹出一次自定义面板（仅未自定义过且未看过时） */
+    var seenKey='birthday-setup-seen-v1', seen=false;
+    try{ seen=localStorage.getItem(seenKey)==='1'; }catch(e){}
+    if(!seen && !hasUserImages() && !loadUserWishes()){
+        try{ localStorage.setItem(seenKey,'1'); }catch(e){}
+        setTimeout(function(){ openSetting(); },600);
+    }else if(!hasUserImages()){
+        /* 已看过引导但还没上传图片时，轻提示一次（提示本身也可点） */
         var hint=document.createElement('button');
         hint.className='bset-hint'; hint.type='button';
         hint.textContent='点这里上传自己的图片和祝福语';

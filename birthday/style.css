@@ -495,7 +495,9 @@ button {
     font-size:max(18px,calc(24px * var(--s))); line-height:1; font-weight:bold; cursor:pointer;
     padding:0 max(6px,calc(10px * var(--s))); min-width:var(--tap); min-height:var(--tap);
     border-radius:6px; transition:background .2s;
+    display:inline-flex; align-items:center; justify-content:center;
 }
+.set-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .set-btn:hover{background:rgba(122,92,176,.55)}
 #bsetting{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,12,28,.7);backdrop-filter:blur(5px)}
 #bsetting[hidden]{display:none}
@@ -525,11 +527,19 @@ button {
 /* ==== 常驻自定义入口（主窗口关闭后仍可打开） ==== */
 #bsetFab{
     position:fixed; bottom:calc(18px + env(safe-area-inset-bottom)); left:calc(16px + env(safe-area-inset-left)); z-index:45;
-    width:42px; height:42px; border-radius:50%; cursor:pointer;
-    background:rgba(28,40,78,.72); border:1px solid rgba(199,168,232,.55);
-    display:flex; align-items:center; justify-content:center;
-    box-shadow:0 4px 14px rgba(0,0,0,.3); transition:background .2s,transform .12s;
+    height:42px; padding:0 14px; border-radius:21px; cursor:pointer;
+    background:rgba(28,40,78,.78); border:1px solid rgba(199,168,232,.7);
+    display:flex; align-items:center; justify-content:center; gap:6px;
+    box-shadow:0 4px 14px rgba(0,0,0,.3),0 0 0 0 rgba(199,168,232,.5); transition:background .2s,transform .12s;
+    animation:fab-pulse 2.4s ease-out infinite;
 }
-#bsetFab:hover{background:rgba(122,92,176,.8);transform:scale(1.06)}
-#bsetFab svg{width:22px;height:22px;fill:none;stroke:#e9ddff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#bsetFab:hover{background:rgba(122,92,176,.85);transform:scale(1.04);animation:none}
+#bsetFab svg{width:20px;height:20px;fill:none;stroke:#e9ddff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+#bsetFab .fab-txt{font-size:13px;color:#e9ddff;white-space:nowrap;letter-spacing:.5px}
+@keyframes fab-pulse{
+    0%{box-shadow:0 4px 14px rgba(0,0,0,.3),0 0 0 0 rgba(199,168,232,.55)}
+    70%{box-shadow:0 4px 14px rgba(0,0,0,.3),0 0 0 12px rgba(199,168,232,0)}
+    100%{box-shadow:0 4px 14px rgba(0,0,0,.3),0 0 0 0 rgba(199,168,232,0)}
+}
+@media (max-width:400px){#bsetFab .fab-txt{display:none}#bsetFab{padding:0;width:42px;border-radius:50%}}
 .bset-hint{cursor:pointer;border:1px solid rgba(199,168,232,.4);font-family:inherit}

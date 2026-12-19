@@ -199,3 +199,7 @@ polyline.out{transition:opacity .2s; opacity:0}
 .fu-go:disabled{opacity:.45;cursor:not-allowed}
 .fu-reset{display:block;margin:12px 0 0 auto;padding:6px 10px;border:0;background:none;color:var(--ink2);font-size:13px;cursor:pointer;text-decoration:underline}
 @media (max-width:480px){.fu-grid{grid-template-columns:repeat(5,1fr)}}
+.fu-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.fu-head h2{margin:0}
+.fu-x{background:none;border:0;color:var(--ink2);font-size:26px;line-height:1;cursor:pointer;padding:0 6px;border-radius:6px}
+.fu-x:hover{color:var(--ink);background:color-mix(in srgb,var(--accent) 12%,transparent)}

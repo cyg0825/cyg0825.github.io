@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#101A3A">
     <title>0825刘亦菲生日快乐</title>
     <link rel="shortcut icon" href="/img/333.png">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=3">
     <link rel="stylesheet" href="/css/site-loading.css">
     <style>
     /* 生日页是夜色，加载层沿用同一套底色，避免浅蓝闪一下 */
@@ -33,8 +33,8 @@
             <div class="main-window" id="mainWindow">
                 <div class="title-bar">
                     <span class="title-text" id="titleText">生日快乐</span>
-                    <button class="set-btn" id="bsetBtn" title="自定义图片和祝福语" aria-label="自定义">⋯</button>
-                    <button class="close-btn" id="mainCloseBtn">×</button>
+                    <button class="set-btn" id="bsetBtn" title="自定义图片和祝福语" aria-label="自定义图片和祝福语"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M4 17l5-4 3.5 3 3-2.5L20 18"/></svg></button>
+                    <button class="close-btn" id="mainCloseBtn" title="关闭" aria-label="关闭">×</button>
                 </div>
                 <div class="content-area">
                     <div class="greeting-text" id="greetingText">
@@ -68,7 +68,7 @@
                 <span class="close-all-text">收下全部</span>
             </div>
 
-            <div class="restart-btn" id="restartBtn">
+            <div class="restart-btn" id="restartBtn" title="重新开始">
                 <svg viewBox="0 0 32 32" class="restart-icon">
                     <path d="M16 4 A12 12 0 1 0 28 16 L24 16 A8 8 0 1 1 16 8 L20 12 L16 16 L12 12 Z" 
                           fill="rgba(122, 92, 176, 0.35)" stroke="rgba(199, 168, 232, 0.75)" stroke-width="1.2"/>
@@ -86,6 +86,6 @@
         </div>
     </div>
 
-    <script src="script.js"></script>
+    <script src="script.js?v=3"></script>
 </body>
 </html>
