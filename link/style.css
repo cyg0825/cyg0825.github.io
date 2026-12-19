@@ -113,7 +113,7 @@ main{max-width:1240px; margin:0 auto; padding:18px 16px calc(40px + env(safe-are
 polyline{fill:none; stroke:var(--accent); stroke-width:4; stroke-linecap:round; stroke-linejoin:round; opacity:.95}
 polyline.out{transition:opacity .2s; opacity:0}
 #toast{
-  position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(12px);
+  position:fixed; left:50%; bottom:26px; z-index:60; transform:translateX(-50%) translateY(12px);
   background:var(--ink); color:var(--bg2); padding:8px 14px; border-radius:20px;
   font-size:14px; opacity:0; pointer-events:none; transition:opacity .18s, transform .18s; max-width:88vw;
 }
@@ -189,7 +189,8 @@ polyline.out{transition:opacity .2s; opacity:0}
 .fu-card h2{margin:0 0 8px;font-size:20px}
 .fu-lead{margin:0 0 14px;color:var(--ink2);font-size:13px}
 .fu-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
-.fu-cell{aspect-ratio:1;border-radius:8px;border:1px dashed var(--line);background:color-mix(in srgb,var(--accent) 8%,var(--card));display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--ink2);background-size:cover;background-position:center}
+.fu-cell{aspect-ratio:1;border-radius:8px;border:1px dashed var(--line);background:color-mix(in srgb,var(--accent) 8%,var(--card));display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--ink2);background-size:cover;background-position:center;cursor:pointer;transition:transform .12s,box-shadow .12s}
+.fu-cell:hover{transform:translateY(-2px);box-shadow:0 3px 10px rgba(0,0,0,.2)}
 .fu-cell.on{border:1px solid var(--accent);background-color:transparent}
 .fu-count{margin:12px 0;font-size:13px;color:var(--ink2)}
 .fu-btns{display:flex;gap:10px;flex-wrap:wrap}

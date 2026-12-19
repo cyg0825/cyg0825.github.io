@@ -252,16 +252,19 @@ function openFaceUpload(done){
       '<div class="fu-card">'+
       '<h2>上传你的图片</h2>'+
       '<p class="fu-lead">这个游戏的图案由你自己提供。选 30 张图片（照片、图标、风景都行），会自动压缩裁剪后只保存在这台设备的浏览器里，不会上传到服务器，也不会使用站点内置图片。</p>'+
+      '<p class="fu-lead">点下面任意一张可单独替换那一张，不用清空重来；改完即时保存。</p>'+
       '<div class="fu-grid" id="fuGrid"></div>'+
       '<p class="fu-count" id="fuCount">已选 0 / 30</p>'+
       '<div class="fu-btns">'+
       '<label class="fu-pick">选择图片<input type="file" id="fuFile" accept="image/*" multiple hidden></label>'+
       '<button id="fuStart" class="fu-go" disabled>开始游戏</button>'+
       '</div>'+
+      '<input type="file" id="fuOne" accept="image/*" hidden>'+
       '<button id="fuReset" class="fu-reset">清空重选</button>'+
       '</div>';
     document.body.appendChild(box);
     $('fuFile').addEventListener('change',onFacePick);
+    $('fuOne').addEventListener('change',onFaceReplace);
     $('fuStart').addEventListener('click',finishFaceUpload);
     $('fuReset').addEventListener('click',function(){
       _facePicking=[]; faces=[];
@@ -291,12 +294,27 @@ function onFacePick(e){
   });
   chain.then(function(){ btn.disabled=false; btn.textContent='开始游戏'; });
 }
+/* 点某格单独替换那一张：记住槽位，选一张后压缩并即时存本地 */
+var _faceSlot=-1;
+function onFaceReplace(e){
+  var files=e.target.files||[]; e.target.value='';
+  if(!files.length||_faceSlot<0) return;
+  var slot=_faceSlot;
+  compressFace(files[0]).then(function(data){
+    if(!data) return;
+    _facePicking[slot]=data; faces[slot]=data;
+    storeFaces(); renderFaceGrid(); syncFaceUI();
+    toast('第 '+(slot+1)+' 张已更换');
+  });
+}
 function renderFaceGrid(){
   var g=$('fuGrid'); if(!g) return; g.innerHTML='';
   for(var i=0;i<NFACE;i++){
     var c=document.createElement('div'); c.className='fu-cell'+(_facePicking[i]?' on':'');
+    c.title='点击单独更换第 '+(i+1)+' 张';
     if(_facePicking[i]) c.style.backgroundImage='url('+_facePicking[i]+')';
     else c.textContent=i+1;
+    (function(idx){ c.addEventListener('click',function(){ _faceSlot=idx; $('fuOne').click(); }); })(i);
     g.appendChild(c);
   }
 }
