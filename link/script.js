@@ -259,12 +259,10 @@ function openFaceUpload(done){
       '<label class="fu-pick">选择图片<input type="file" id="fuFile" accept="image/*" multiple hidden></label>'+
       '<button id="fuStart" class="fu-go" disabled>开始游戏</button>'+
       '</div>'+
-      '<input type="file" id="fuOne" accept="image/*" hidden>'+
       '<button id="fuReset" class="fu-reset">清空重选</button>'+
       '</div>';
     document.body.appendChild(box);
     $('fuFile').addEventListener('change',onFacePick);
-    $('fuOne').addEventListener('change',onFaceReplace);
     $('fuStart').addEventListener('click',finishFaceUpload);
     $('fuReset').addEventListener('click',function(){
       _facePicking=[]; faces=[];
@@ -276,10 +274,24 @@ function openFaceUpload(done){
   box.hidden=false;
   document.documentElement.classList.add('site-loading-active');
 }
+/* 点某格单独替换那一张：记住槽位，走同一个上传 input，选一张后即时存本地 */
+var _faceSlot=-1;
 function onFacePick(e){
   var files=Array.prototype.slice.call(e.target.files||[]);
   e.target.value='';
   if(!files.length) return;
+  /* 从某一格点进来：_faceSlot>=0 → 只替换那一张（取选中的第一张） */
+  if(_faceSlot>=0){
+    var slot=_faceSlot; _faceSlot=-1;
+    if(!files[0]) return;
+    compressFace(files[0]).then(function(data){
+      if(!data){ toast('这张图片读取失败，换一张试试'); return; }
+      _facePicking[slot]=data; faces[slot]=data;
+      storeFaces(); renderFaceGrid(); syncFaceUI();
+      toast('第 '+(slot+1)+' 张已更换');
+    });
+    return;
+  }
   var btn=$('fuStart'); btn.disabled=true; btn.textContent='处理中…';
   var chain=Promise.resolve();
   files.forEach(function(file){
@@ -294,27 +306,15 @@ function onFacePick(e){
   });
   chain.then(function(){ btn.disabled=false; btn.textContent='开始游戏'; });
 }
-/* 点某格单独替换那一张：记住槽位，选一张后压缩并即时存本地 */
-var _faceSlot=-1;
-function onFaceReplace(e){
-  var files=e.target.files||[]; e.target.value='';
-  if(!files.length||_faceSlot<0) return;
-  var slot=_faceSlot;
-  compressFace(files[0]).then(function(data){
-    if(!data) return;
-    _facePicking[slot]=data; faces[slot]=data;
-    storeFaces(); renderFaceGrid(); syncFaceUI();
-    toast('第 '+(slot+1)+' 张已更换');
-  });
-}
 function renderFaceGrid(){
   var g=$('fuGrid'); if(!g) return; g.innerHTML='';
   for(var i=0;i<NFACE;i++){
-    var c=document.createElement('div'); c.className='fu-cell'+(_facePicking[i]?' on':'');
+    var c=document.createElement('label'); c.className='fu-cell'+(_facePicking[i]?' on':'');
+    c.setAttribute('for','fuFile');
     c.title='点击单独更换第 '+(i+1)+' 张';
     if(_facePicking[i]) c.style.backgroundImage='url('+_facePicking[i]+')';
     else c.textContent=i+1;
-    (function(idx){ c.addEventListener('click',function(){ _faceSlot=idx; $('fuOne').click(); }); })(i);
+    (function(idx){ c.addEventListener('click',function(){ _faceSlot=idx; }); })(i);
     g.appendChild(c);
   }
 }

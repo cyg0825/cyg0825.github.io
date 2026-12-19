@@ -1021,16 +1021,15 @@
     function renderImgGrid(){
         var g=document.getElementById('bsetImgs'); if(!g) return; g.innerHTML='';
         userImages.forEach(function(src,i){
-            var cell=document.createElement('div'); cell.className='bs-cell';
+            var cell=document.createElement('label'); cell.className='bs-cell';
+            cell.setAttribute('for','bsetFile');
             cell.style.backgroundImage='url('+src+')';
             cell.title='点击替换这张';
-            (function(idx){ cell.addEventListener('click',function(){
-                replaceIdx=idx; var inp=document.getElementById('bsetOne'); inp.click();
-            }); })(i);
+            (function(idx){ cell.addEventListener('click',function(){ replaceIdx=idx; }); })(i);
             g.appendChild(cell);
         });
-        var add=document.createElement('div'); add.className='bs-add'; add.textContent='+';
-        add.title='添加图片'; add.addEventListener('click',function(){ document.getElementById('bsetFile').click(); });
+        var add=document.createElement('label'); add.className='bs-add'; add.textContent='+';
+        add.setAttribute('for','bsetFile'); add.title='添加图片';
         g.appendChild(add);
         document.getElementById('bsetCount').textContent='共 '+userImages.length+' 张';
     }
@@ -1046,7 +1045,7 @@
                 '<div class="bs-btns">'+
                 '<label class="bs-btn">选择图片<input type="file" id="bsetFile" accept="image/*" multiple hidden></label>'+
                 '<button class="bs-btn bs-del" id="bsClearImg">清空图片</button>'+
-                '</div><input type="file" id="bsetOne" accept="image/*" hidden></div>'+
+                '</div></div>'+
                 '<div class="bs-sec"><b>祝福语</b><p class="bs-tip">一行一句，留空则恢复默认祝福语。</p>'+
                 '<textarea id="bsetText" rows="6" placeholder="每行写一句祝福语"></textarea>'+
                 '<div class="bs-btns"><button class="bs-btn bs-primary" id="bsSaveTxt">保存祝福语</button></div></div>'+
@@ -1054,7 +1053,6 @@
             document.body.appendChild(settingBox);
             document.getElementById('bsClose').addEventListener('click',closeSetting);
             document.getElementById('bsetFile').addEventListener('change',onPickImgs);
-            document.getElementById('bsetOne').addEventListener('change',onReplaceImg);
             document.getElementById('bsClearImg').addEventListener('click',function(){
                 userImages=[]; storeUserImages(); renderImgGrid(); toast('图片已清空');
             });
@@ -1074,6 +1072,17 @@
     function onPickImgs(e){
         var files=Array.prototype.slice.call(e.target.files||[]); e.target.value='';
         if(!files.length) return;
+        /* 从某一格点进来：replaceIdx>=0 → 只替换那一张（取选中的第一张） */
+        if(replaceIdx>=0){
+            var idx=replaceIdx; replaceIdx=-1;
+            if(!files[0]) return;
+            toast('处理中…');
+            compressImg(files[0]).then(function(d){
+                if(!d){ toast('这张图片读取失败，换一张试试'); return; }
+                userImages[idx]=d; storeUserImages(); renderImgGrid(); toast('已替换第 '+(idx+1)+' 张');
+            });
+            return;
+        }
         toast('处理中…');
         var chain=Promise.resolve();
         files.forEach(function(file){
@@ -1082,15 +1091,6 @@
             }); });
         });
         chain.then(function(){ toast('已保存 '+userImages.length+' 张'); });
-    }
-    function onReplaceImg(e){
-        var files=e.target.files||[]; e.target.value='';
-        if(!files.length||replaceIdx<0) return;
-        var idx=replaceIdx;
-        compressImg(files[0]).then(function(d){
-            if(!d) return;
-            userImages[idx]=d; storeUserImages(); renderImgGrid(); toast('已替换第 '+(idx+1)+' 张');
-        });
     }
     function saveWishes(){
         var raw=document.getElementById('bsetText').value||'';
