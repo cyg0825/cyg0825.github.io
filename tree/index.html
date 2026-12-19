@@ -1314,7 +1314,6 @@ function trackHand(){
     const cw=lmc.clientWidth||160, ch=lmc.clientHeight||120;
     lmc.width=cw*dpr; lmc.height=ch*dpr; lg.clearRect(0,0,lmc.width,lmc.height);
     if(!L){ palmX=null; handStatus('识别中'); return; }
-    lg.fillStyle='#ffe7b0'; for(const p of L){ lg.beginPath(); lg.arc(p.x*lmc.width,p.y*lmc.height,2.2*dpr,0,TAU); lg.fill(); }
     const wrist=L[0], size=D(wrist,L[9]);
     const ext=[[8,6],[12,10],[16,14],[20,18]].filter(([t,p])=>D(L[t],wrist)>D(L[p],wrist)*1.12).length;
     const pinch=D(L[4],L[8])<size*.35;
