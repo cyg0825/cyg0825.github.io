@@ -257,13 +257,17 @@ function openFaceUpload(done){
       '<div class="fu-grid" id="fuGrid"></div>'+
       '<p class="fu-count" id="fuCount">已选 0 / 30</p>'+
       '<div class="fu-btns">'+
-      '<label class="fu-pick">选择图片<input type="file" id="fuFile" accept="image/*" multiple hidden></label>'+
+      '<label class="fu-pick" title="可一次选择多张">选择图片<input type="file" id="fuFile" accept="image/*" multiple hidden></label>'+
       '<button id="fuStart" class="fu-go" disabled>开始游戏</button>'+
       '</div>'+
       '<button id="fuReset" class="fu-reset">清空重选</button>'+
       '</div>';
     document.body.appendChild(box);
     $('fuFile').addEventListener('change',onFacePick);
+    box.querySelector('.fu-pick').addEventListener('click',function(){
+      _faceSlot=-1;
+      var inp=$('fuFile'); if(inp) inp.multiple=true;
+    });
     $('fuStart').addEventListener('click',finishFaceUpload);
     $('fuClose').addEventListener('click',closeFaceUpload);
     $('fuReset').addEventListener('click',function(){
@@ -313,10 +317,13 @@ function renderFaceGrid(){
   for(var i=0;i<NFACE;i++){
     var c=document.createElement('label'); c.className='fu-cell'+(_facePicking[i]?' on':'');
     c.setAttribute('for','fuFile');
-    c.title='点击单独更换第 '+(i+1)+' 张';
+    c.title='点击单独更换第 '+(i+1)+' 张（仅选一张）';
     if(_facePicking[i]) c.style.backgroundImage='url('+_facePicking[i]+')';
     else c.textContent=i+1;
-    (function(idx){ c.addEventListener('click',function(){ _faceSlot=idx; }); })(i);
+    (function(idx){ c.addEventListener('click',function(){
+      _faceSlot=idx;
+      var inp=$('fuFile'); if(inp) inp.multiple=false;
+    }); })(i);
     g.appendChild(c);
   }
 }

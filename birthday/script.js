@@ -1024,12 +1024,19 @@
             var cell=document.createElement('label'); cell.className='bs-cell';
             cell.setAttribute('for','bsetFile');
             cell.style.backgroundImage='url('+src+')';
-            cell.title='点击替换这张';
-            (function(idx){ cell.addEventListener('click',function(){ replaceIdx=idx; }); })(i);
+            cell.title='点击替换这张（仅选一张）';
+            (function(idx){ cell.addEventListener('click',function(){
+                replaceIdx=idx;
+                var inp=document.getElementById('bsetFile'); if(inp) inp.multiple=false;
+            }); })(i);
             g.appendChild(cell);
         });
         var add=document.createElement('label'); add.className='bs-add'; add.textContent='+';
-        add.setAttribute('for','bsetFile'); add.title='添加图片';
+        add.setAttribute('for','bsetFile'); add.title='添加图片（可多选）';
+        add.addEventListener('click',function(){
+            replaceIdx=-1;
+            var inp=document.getElementById('bsetFile'); if(inp) inp.multiple=true;
+        });
         g.appendChild(add);
         document.getElementById('bsetCount').textContent='共 '+userImages.length+' 张';
     }
@@ -1043,7 +1050,7 @@
                 '<div class="bs-sec"><b>祝福图片</b><div class="bs-grid" id="bsetImgs"></div>'+
                 '<p class="bs-count" id="bsetCount"></p>'+
                 '<div class="bs-btns">'+
-                '<label class="bs-btn">选择图片<input type="file" id="bsetFile" accept="image/*" multiple hidden></label>'+
+                '<label class="bs-btn" id="bsPickImgs" title="可一次选择多张">选择图片<input type="file" id="bsetFile" accept="image/*" multiple hidden></label>'+
                 '<button class="bs-btn bs-del" id="bsClearImg">清空图片</button>'+
                 '</div></div>'+
                 '<div class="bs-sec"><b>祝福语</b><p class="bs-tip">一行一句，留空则恢复默认祝福语。</p>'+
@@ -1052,6 +1059,10 @@
                 '</div>';
             document.body.appendChild(settingBox);
             document.getElementById('bsClose').addEventListener('click',closeSetting);
+            document.getElementById('bsPickImgs').addEventListener('click',function(){
+                replaceIdx=-1;
+                var inp=document.getElementById('bsetFile'); if(inp) inp.multiple=true;
+            });
             document.getElementById('bsetFile').addEventListener('change',onPickImgs);
             document.getElementById('bsClearImg').addEventListener('click',function(){
                 userImages=[]; storeUserImages(); renderImgGrid(); toast('图片已清空');
