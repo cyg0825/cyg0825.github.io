@@ -78,8 +78,9 @@ box-shadow:0 0 0 1px rgba(255,255,255,.25),0 8px 30px rgba(0,0,0,.5);background:
 @media (max-width:600px){#cam{width:112px;height:84px}}
 
 /* =======================================================
-   开场 3D 贺卡 —— 对开双门贺卡，随指针 3D 倾斜，点击拆开
-   —— 翻开后冒出可互动的圣诞老人 + 可编辑祝福语（默认文案存本地）
+   开场 3D 贺卡 —— 有厚度的对开双门贺卡，随指针 3D 倾斜，点击拆开
+   —— 翻开后弹出立体 3D 圣诞老人（随指针转向），可点击互动
+   —— 祝福语与“来自”署名都有默认文案，点击即可自定义并存本地
    —— 点“收下”后卡片淡出，粒子树才开始显现
    ======================================================= */
 #xcard{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;
@@ -91,9 +92,9 @@ transition:opacity 1s ease,transform 1s ease;overflow:hidden}
 #xcard::after{background:radial-gradient(60% 45% at 50% 105%,rgba(120,90,220,.35) 0%,transparent 70%),radial-gradient(40% 35% at 10% 0%,rgba(255,180,120,.12) 0%,transparent 70%)}
 @keyframes xcTwinkle{from{opacity:.45}to{opacity:1}}
 #xcard.out{opacity:0;transform:scale(1.08);pointer-events:none}
-.xc-wrap{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:16px;perspective:1600px}
+.xc-wrap{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:16px;perspective:1500px}
 .xc-tilt{transform-style:preserve-3d;transition:transform .25s ease-out;will-change:transform;pointer-events:none}
-.xc-card{position:relative;width:min(82vw,360px);height:min(66vh,484px);transform-style:preserve-3d;transform:rotateX(3deg);transition:transform .9s cubic-bezier(.2,.8,.2,1);pointer-events:auto}
+.xc-card{position:relative;width:min(82vw,360px);height:min(66vh,484px);transform-style:preserve-3d;transform:rotateX(8deg) rotateY(-13deg);transition:transform .9s cubic-bezier(.2,.8,.2,1);pointer-events:auto;filter:drop-shadow(0 26px 30px rgba(0,0,0,.5))}
 .xc-doors{position:absolute;inset:0;z-index:2;transform-style:preserve-3d;cursor:pointer;outline:none}
 .xc-card:not(.open) .xc-inner{pointer-events:none}
 .xc-door{position:absolute;top:0;width:50%;height:100%;transform-style:preserve-3d;transition:transform 1.15s cubic-bezier(.32,.72,.24,1);will-change:transform}
@@ -105,9 +106,17 @@ transition:opacity 1s ease,transform 1s ease;overflow:hidden}
 .xc-face{position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:16px}
 .xc-door.left .xc-face{border-radius:16px 0 0 16px}
 .xc-door.right .xc-face{border-radius:0 16px 16px 0}
-.xc-face.front{background:#5a1322;box-shadow:0 18px 50px rgba(0,0,0,.5)}
-.xc-face.back{transform:rotateY(180deg);background:linear-gradient(160deg,#101a3d 0%,#0a1230 100%)}
+.xc-face.front{background:#5a1322;box-shadow:0 18px 50px rgba(0,0,0,.5);transform:translateZ(4px)}
+.xc-face.back{transform:rotateY(180deg) translateZ(4px);background:linear-gradient(160deg,#101a3d 0%,#0a1230 100%)}
 .xc-face.back::before{content:"";position:absolute;inset:8px;border:1px solid rgba(199,168,232,.32);border-radius:10px}
+/* 门板厚度：上下左右四条侧面，让贺卡拆开时能看到实体边 */
+.xc-edge{position:absolute;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:linear-gradient(90deg,#4a0f1b,#8a2434 45%,#6d1826 75%,#430d19)}
+.xc-edge.top,.xc-edge.bottom{left:0;width:100%;height:8px}
+.xc-edge.left,.xc-edge.right{top:0;width:8px;height:100%}
+.xc-edge.top{top:0;transform-origin:top center;transform:translateZ(-4px) rotateX(90deg)}
+.xc-edge.bottom{bottom:0;transform-origin:bottom center;transform:translateZ(-4px) rotateX(-90deg)}
+.xc-edge.left{left:0;transform-origin:left center;transform:translateZ(-4px) rotateY(-90deg);background:linear-gradient(180deg,#8a2434,#5a1322 45%,#3d0c1b)}
+.xc-edge.right{right:0;transform-origin:right center;transform:translateZ(-4px) rotateY(90deg);background:linear-gradient(180deg,#8a2434,#5a1322 45%,#3d0c1b)}
 .xc-art{position:absolute;top:0;width:200%;height:100%;color:#ffe3a3;
 background:
  radial-gradient(2px 2px at 18% 24%,rgba(255,240,200,.9) 50%,transparent 52%),
@@ -127,38 +136,86 @@ text-shadow:0 2px 18px rgba(0,0,0,.55),0 0 26px rgba(255,200,120,.35)}
 .xc-cover-title span{display:block;font-size:clamp(36px,9.4vw,54px)}
 .xc-cover-title span+span{font-size:clamp(27px,7vw,41px);margin-top:4px}
 .xc-cover-sub{position:absolute;left:0;right:0;bottom:13%;text-align:center;font:600 12px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.42em;text-indent:.42em;color:rgba(255,232,196,.88)}
-.xc-inner{position:absolute;inset:0;z-index:1;border-radius:16px;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:16px 22px;
+.xc-inner{position:absolute;inset:0;z-index:1;border-radius:16px;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:14px 22px;
 background:linear-gradient(165deg,#18234d 0%,#121b3d 55%,#0b1230 100%);
-box-shadow:0 30px 70px rgba(0,0,0,.55),0 0 0 1px rgba(255,214,150,.35)}
+box-shadow:0 30px 70px rgba(0,0,0,.55),0 0 0 1px rgba(255,214,150,.35),inset 0 0 40px rgba(120,150,255,.12)}
 .xc-inner::before{content:"";position:absolute;inset:10px;border:1px solid rgba(255,214,150,.38);border-radius:12px;pointer-events:none}
 .xc-inner::after{content:"";position:absolute;inset:15px;border:1px solid rgba(199,168,232,.18);border-radius:9px;pointer-events:none}
-.xc-inner-in{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;color:#f4ecff;opacity:0;transform:translateY(10px);transition:opacity .65s ease .5s,transform .65s ease .5s}
+.xc-inner-in{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;color:#f4ecff;opacity:0;transform:translateY(10px);transition:opacity .65s ease .5s,transform .65s ease .5s}
 .xc-card.open .xc-inner-in{opacity:1;transform:none}
-/* 圣诞老人：翻开后以 3D 翻转弹出，点一下会蹦跳并冒气泡 */
-.xc-santa{position:relative;width:112px;height:128px;display:flex;align-items:center;justify-content:center;cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent;opacity:0;transform:translateY(22px) rotateY(-58deg) scale(.5);transform-style:preserve-3d;perspective:600px}
+/* =======================================================
+   3D 圣诞老人 —— 各部件带明暗渐变与前后景深，随指针转向
+   ======================================================= */
+.xc-santa{position:relative;width:112px;height:128px;display:flex;align-items:center;justify-content:center;cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent;opacity:0;transform:translateY(22px) rotateY(-58deg) scale(.5);transform-style:preserve-3d;perspective:700px}
 .xc-card.open .xc-santa{animation:xcSantaIn .95s cubic-bezier(.2,.85,.25,1.05) .38s forwards}
 @keyframes xcSantaIn{0%{opacity:0;transform:translateY(22px) rotateY(-58deg) scale(.5)}70%{opacity:1;transform:translateY(-6px) rotateY(8deg) scale(1.06)}100%{opacity:1;transform:translateY(0) rotateY(0) scale(1)}}
 .xc-santa:focus-visible{outline:2px solid #ffe7b0;outline-offset:4px;border-radius:14px}
-.xc-santa-bob{width:100%;height:100%;transform-style:preserve-3d;animation:xcBob 3.2s ease-in-out 1.4s infinite}
-@keyframes xcBob{0%,100%{transform:translateY(0) rotateZ(0)}50%{transform:translateY(-5px) rotateZ(1.2deg)}}
-.xc-santa-svg{width:100%;height:100%;display:block;transform:translateZ(22px);filter:drop-shadow(0 10px 14px rgba(0,0,0,.38));overflow:visible}
-.xc-santa .xc-arm{transform-box:fill-box;transform-origin:8% 82%}
-.xc-santa:hover .xc-arm{animation:xcWave 1.1s ease-in-out infinite}
-@keyframes xcWave{0%,100%{transform:rotate(0)}50%{transform:rotate(-18deg)}}
-.xc-santa.joy .xc-santa-svg{animation:xcJoy .9s ease}
-@keyframes xcJoy{0%{transform:translateZ(22px) translateY(0) rotate(0) scale(1)}25%{transform:translateZ(22px) translateY(-13px) rotate(-6deg) scale(1.07)}55%{transform:translateZ(22px) translateY(0) rotate(5deg) scale(1)}80%{transform:translateZ(22px) translateY(-6px) rotate(-2deg)}100%{transform:translateZ(22px) translateY(0) rotate(0) scale(1)}}
+.xc-santa-bob{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transform-style:preserve-3d;animation:xcBob 3.2s ease-in-out 1.4s infinite}
+@keyframes xcBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.xc-santa.joy .xc-santa-bob{animation:xcJoyBob .9s ease}
+@keyframes xcJoyBob{0%{transform:translateY(0) scale(1)}25%{transform:translateY(-13px) rotate(-4deg) scale(1.06)}55%{transform:translateY(0) rotate(3deg) scale(1)}80%{transform:translateY(-6px) rotate(-1.5deg)}100%{transform:translateY(0) rotate(0) scale(1)}}
+.xc-santa-scale{width:140px;height:160px;transform:scale(.78);transform-style:preserve-3d;perspective:700px}
+.xc-s3{position:relative;width:140px;height:160px;transform-style:preserve-3d;transform:rotateY(var(--sry,0deg)) rotateX(var(--srx,0deg));transition:transform .18s ease-out}
+.xc-s3 *{pointer-events:none}
+.s-shadow{position:absolute;left:30px;bottom:2px;width:80px;height:14px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(0,0,0,.42) 0%,rgba(0,0,0,0) 70%);transform:translateZ(-6px)}
+.s-legs span{position:absolute;bottom:10px;width:17px;height:24px;border-radius:5px 5px 8px 8px;background:linear-gradient(90deg,#3a2a30,#1c1318 60%,#120d11)}
+.s-legs span:first-child{left:51px}
+.s-legs span:last-child{left:72px}
+.s-legs span::after{content:"";position:absolute;left:-4px;bottom:-2px;width:25px;height:11px;border-radius:8px 8px 5px 5px;background:linear-gradient(180deg,#463038,#1a1217);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.s-body{position:absolute;left:35px;top:70px;width:70px;height:64px;border-radius:46% 46% 40% 40%/40% 40% 34% 34%;background:radial-gradient(circle at 32% 22%,#ff7d89 0%,#e02c3e 36%,#b21c2d 68%,#7a1220 100%);box-shadow:inset -9px -8px 12px rgba(0,0,0,.35),inset 6px 5px 9px rgba(255,255,255,.22),0 5px 10px rgba(0,0,0,.3);transform:translateZ(0)}
+.s-trim{position:absolute;left:-3px;right:-3px;bottom:-2px;height:15px;border-radius:8px 8px 26px 26px;background:linear-gradient(180deg,#fff 0%,#f1eef8 55%,#d6d0e2 100%);box-shadow:inset -4px -4px 6px rgba(120,110,150,.35),0 3px 5px rgba(0,0,0,.22)}
+.s-belt{position:absolute;left:0;width:100%;top:36px;height:12px;background:linear-gradient(180deg,#3d2933,#1c1319 55%,#120d11);box-shadow:0 1px 2px rgba(0,0,0,.45)}
+.s-buckle{position:absolute;left:27px;top:32px;width:17px;height:17px;border-radius:4px;border:2px solid #a9771f;background:linear-gradient(135deg,#ffedb0,#e2b455 60%,#c08d2d);box-shadow:inset 0 0 0 3px #2a1a22}
+.s-button{position:absolute;left:32px;width:6px;height:6px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff2c4,#e0b04c 65%,#a9771f);box-shadow:0 1px 2px rgba(0,0,0,.4)}
+.s-button.b1{top:14px}
+.s-button.b2{top:23px}
+.s-arm{position:absolute;width:17px;height:48px;border-radius:11px;background:linear-gradient(90deg,#ff7a86 0%,#de2a3c 45%,#9c1627 100%);box-shadow:inset -3px 0 4px rgba(0,0,0,.28),inset 2px 0 3px rgba(255,255,255,.22),0 3px 6px rgba(0,0,0,.25);transform-style:preserve-3d}
+.s-arm.left{left:28px;top:76px;transform-origin:top center;transform:rotate(20deg) translateZ(6px)}
+.s-arm.right{left:95px;top:72px;transform-origin:top center;transform:rotate(-114deg) translateZ(10px);z-index:2}
+.s-arm::before{content:"";position:absolute;left:-1px;bottom:6px;width:19px;height:9px;border-radius:5px;background:linear-gradient(180deg,#fff,#ded9ea)}
+.s-arm::after{content:"";position:absolute;left:-4px;bottom:-8px;width:25px;height:25px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff 0%,#f3eefb 55%,#cfc7de 100%);box-shadow:0 3px 5px rgba(0,0,0,.28)}
+.xc-santa:hover .s-arm.right{animation:xcWave 1.05s ease-in-out infinite}
+@keyframes xcWave{0%,100%{transform:rotate(-114deg) translateZ(10px)}50%{transform:rotate(-140deg) translateZ(10px)}}
+.xc-santa.joy .s-arm.right{animation:xcWaveFast .32s ease-in-out 3 alternate}
+@keyframes xcWaveFast{from{transform:rotate(-114deg) translateZ(10px)}to{transform:rotate(-146deg) translateZ(10px)}}
+.s-head{position:absolute;left:43px;top:40px;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff0de 0%,#ffd7b0 45%,#e2a674 82%,#c58a5c 100%);box-shadow:inset -5px -6px 9px rgba(120,60,20,.28),inset 3px 3px 6px rgba(255,255,255,.5),0 3px 6px rgba(0,0,0,.25);transform:translateZ(14px)}
+.s-eye{position:absolute;top:19px;width:6px;height:7.5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#5b4650,#22161d 60%);box-shadow:0 1px 1px rgba(0,0,0,.3);transform:translateZ(14px)}
+.s-eye.l{left:16px}.s-eye.r{right:16px}
+.s-eye::after{content:"";position:absolute;left:1.5px;top:1.2px;width:2px;height:2px;border-radius:50%;background:rgba(255,255,255,.9)}
+.s-brow{position:absolute;top:12px;width:12px;height:4px;border-radius:50%;background:linear-gradient(180deg,#fff,#e5e0ee);transform:translateZ(13px)}
+.s-brow.l{left:13px;rotate:-8deg}
+.s-brow.r{right:13px;rotate:8deg}
+.s-cheek{position:absolute;top:27px;width:12px;height:7px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(255,110,120,.55),rgba(255,110,120,0) 72%);transform:translateZ(12px)}
+.s-cheek.l{left:6px}.s-cheek.r{right:6px}
+.s-beard{position:absolute;left:-5px;top:24px;width:64px;height:48px;border-radius:46% 46% 48% 48%/28% 28% 72% 72%;background:radial-gradient(circle at 38% 28%,#fff 0%,#f7f4fc 55%,#ddd7e9 100%);box-shadow:inset -6px -8px 12px rgba(150,140,180,.4),inset 4px 4px 8px rgba(255,255,255,.9),0 4px 8px rgba(0,0,0,.25);transform:translateZ(18px)}
+.s-beard::before,.s-beard::after{content:"";position:absolute;top:8px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 40% 32%,#fff,#ece7f5 70%,#d5cee3 100%);box-shadow:inset -2px -2px 4px rgba(150,140,180,.35)}
+.s-beard::before{left:-7px}
+.s-beard::after{right:-7px}
+.s-nose{position:absolute;left:21px;top:22px;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffb0ac 0%,#f07a76 55%,#c94b4b 100%);box-shadow:inset -2px -2px 3px rgba(120,30,30,.3),inset 1px 1px 2px rgba(255,255,255,.6),0 2px 3px rgba(0,0,0,.25);transform:translateZ(26px)}
+.s-moustache span{position:absolute;top:30px;width:19px;height:11px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#fff 0%,#f4f0fb 70%,#d9d3e6 100%);box-shadow:0 2px 3px rgba(0,0,0,.2);transform:translateZ(28px)}
+.s-moustache .l{left:9px;rotate:14deg}
+.s-moustache .r{right:9px;rotate:-14deg}
+.s-hat{position:absolute;inset:0;transform-style:preserve-3d;transform:translateZ(16px)}
+.s-hat-cone{position:absolute;left:40px;top:8px;width:58px;height:44px;border-radius:62% 38% 42% 22%/78% 62% 28% 18%;background:radial-gradient(circle at 32% 26%,#ff7c88 0%,#db283a 42%,#961426 78%,#6f0d1c 100%);transform:rotate(-8deg);box-shadow:inset -6px -6px 10px rgba(0,0,0,.3),inset 4px 4px 7px rgba(255,255,255,.25),0 4px 8px rgba(0,0,0,.3)}
+.s-hat-brim{position:absolute;left:38px;top:36px;width:64px;height:13px;border-radius:8px;background:linear-gradient(180deg,#fff 0%,#f4f1fb 55%,#d6d0e4 100%);box-shadow:inset -4px -3px 5px rgba(130,120,160,.35),0 3px 5px rgba(0,0,0,.25)}
+.s-pom{position:absolute;left:92px;top:6px;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0%,#f2eefb 55%,#cfc7de 100%);box-shadow:inset -2px -2px 4px rgba(140,130,170,.35),0 2px 4px rgba(0,0,0,.25)}
 .xc-santa-say{position:absolute;left:calc(50% + 36px);top:4px;padding:6px 10px;border-radius:10px 10px 10px 2px;background:rgba(255,247,230,.96);color:#5a1322;font:600 12px/1.4 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.35);opacity:0;transform:translateY(6px) scale(.9);transition:opacity .25s,transform .25s;pointer-events:none;z-index:5}
 .xc-santa.joy .xc-santa-say{opacity:1;transform:none}
-.xc-inner-hi{font-family:"Great Vibes","Monotype Corsiva","Apple Chancery",cursive;font-size:clamp(26px,6.6vw,36px);line-height:1;color:#ffe1a8;text-shadow:0 0 22px rgba(255,190,110,.45)}
+.xc-inner-hi{font-family:"Great Vibes","Monotype Corsiva","Apple Chancery",cursive;font-size:clamp(25px,6.2vw,35px);line-height:1;color:#ffe1a8;text-shadow:0 0 22px rgba(255,190,110,.45)}
 .xc-inner-h2{font-family:"Ma Shan Zheng","Kaiti SC","STKaiti",serif;font-size:clamp(17px,4.2vw,22px);letter-spacing:.16em;color:#fff3e6;text-shadow:0 0 14px rgba(255,200,230,.35)}
 .xc-inner-line{width:64px;height:1px;background:linear-gradient(90deg,transparent,rgba(255,214,150,.75),transparent)}
-.xc-inner-p{margin:0;font:14px/1.85 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.05em;color:#dbe4ff;padding:5px 10px;border-radius:8px;border:1px solid transparent;cursor:text;outline:none;max-width:100%;min-height:1.85em;transition:border-color .2s,background .2s,box-shadow .2s}
+.xc-inner-p{margin:0;font:14px/1.8 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.05em;color:#dbe4ff;padding:5px 10px;border-radius:8px;border:1px solid transparent;cursor:text;outline:none;max-width:100%;min-height:1.8em;transition:border-color .2s,background .2s,box-shadow .2s}
 .xc-inner-p:hover{border-color:rgba(255,214,150,.35);background:rgba(255,255,255,.04)}
 .xc-inner-p:focus{border-color:rgba(255,214,150,.7);background:rgba(255,255,255,.07);box-shadow:0 0 18px rgba(255,200,120,.18)}
 .xc-inner-p:empty::before{content:attr(data-ph);color:rgba(219,228,255,.45)}
-.xc-edit-hint{font:11px/1.4 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.08em;color:rgba(219,228,255,.45)}
+.xc-edit-hint{font:11px/1.4 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.08em;color:rgba(219,228,255,.58);height:15px;opacity:0;transform:translateY(-2px);transition:opacity .2s ease,transform .2s ease;pointer-events:none}
+.xc-inner-p:hover + .xc-edit-hint,.xc-inner-p:focus + .xc-edit-hint{opacity:1;transform:none}
 .xc-inner-sign{font:12px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.14em;color:rgba(219,228,255,.62)}
-#xcardAccept{margin-top:6px;padding:11px 36px;border:0;border-radius:999px;cursor:pointer;font:600 15px/1 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.34em;text-indent:.34em;color:#3b2410;
+#xcardFrom{display:inline-block;padding:0 4px;border-radius:4px;border:1px solid transparent;cursor:text;outline:none;transition:border-color .2s,background .2s,color .2s}
+#xcardFrom:hover{border-color:rgba(255,214,150,.35);background:rgba(255,255,255,.05);color:#f2f6ff}
+#xcardFrom:focus{border-color:rgba(255,214,150,.7);background:rgba(255,255,255,.08);color:#fff}
+#xcardFrom:empty::before{content:attr(data-ph);color:rgba(219,228,255,.45)}
+#xcardAccept{margin-top:4px;padding:11px 36px;border:0;border-radius:999px;cursor:pointer;font:600 15px/1 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.34em;text-indent:.34em;color:#3b2410;
 background:linear-gradient(135deg,#ffe7ad 0%,#f3c46a 52%,#d99a3c 100%);box-shadow:0 8px 24px rgba(255,196,110,.35),inset 0 1px 0 rgba(255,255,255,.6);transition:transform .2s,box-shadow .2s,opacity .2s}
 #xcardAccept:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(255,196,110,.5),inset 0 1px 0 rgba(255,255,255,.65)}
 #xcardAccept:active{transform:scale(.96)}
@@ -167,8 +224,8 @@ background:linear-gradient(135deg,#ffe7ad 0%,#f3c46a 52%,#d99a3c 100%);box-shado
 .xc-prompt{font:13px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.24em;color:rgba(230,238,255,.78);animation:xcPulse 2.2s ease-in-out infinite;transition:opacity .4s}
 @keyframes xcPulse{0%,100%{opacity:.4}50%{opacity:1}}
 #xcard.open .xc-prompt{opacity:0;animation:none}
-@media (max-width:520px){.xc-card.open{transform:rotateX(3deg) scale(.78)}}
-@media (max-width:420px){.xc-card{width:min(86vw,320px);height:min(62vh,440px)}.xc-inner{padding:14px 14px}.xc-inner-in{gap:5px}.xc-santa{width:98px;height:112px}.xc-inner-p{font-size:13px;line-height:1.75}.xc-edit-hint{font-size:10px}}
+@media (max-width:520px){.xc-card{transform:rotateX(5deg) rotateY(-4deg)}.xc-card.open{transform:rotateX(4deg) scale(.7)}}
+@media (max-width:420px){.xc-card{width:min(86vw,320px);height:min(62vh,440px)}.xc-inner{padding:12px 14px}.xc-inner-in{gap:4px}.xc-santa{width:102px;height:118px}.xc-santa-scale{transform:scale(.7)}.xc-inner-p{font-size:13px;line-height:1.75}.xc-edit-hint{font-size:10px;height:14px}}
 @media (prefers-reduced-motion:reduce){#xcard::before,.xc-prompt,.xc-santa-bob{animation:none}.xc-door{transition-duration:.35s}.xc-inner-in{transition-delay:0s}.xc-santa{opacity:1;transform:none;animation:none!important}}
 
 </style>
@@ -201,7 +258,7 @@ background:linear-gradient(135deg,#ffe7ad 0%,#f3c46a 52%,#d99a3c 100%);box-shado
 <input type="file" id="file" accept="image/*" multiple hidden>
 <div id="cam"><video id="video" playsinline muted></video><canvas id="lm"></canvas><span id="gTag">待机</span></div>
 
-<!-- 开场 3D 贺卡：可 3D 倾斜/拆开，翻开后有可互动圣诞老人和可编辑祝福语，点“收下”后再出树 -->
+<!-- 开场 3D 贺卡：可 3D 倾斜/拆开，翻开后有立体圣诞老人和可编辑祝福语/署名，点“收下”后再出树 -->
 <div id="xcard" role="dialog" aria-modal="true" aria-label="开场圣诞贺卡">
   <div class="xc-wrap">
     <div class="xc-tilt" id="xcTilt">
@@ -211,48 +268,40 @@ background:linear-gradient(135deg,#ffe7ad 0%,#f3c46a 52%,#d99a3c 100%);box-shado
           <div class="xc-santa" id="xcSanta" role="button" tabindex="-1" aria-label="点击和圣诞老人互动" title="点我一下">
             <span class="xc-santa-say" id="xcSantaSay">Ho ho ho! 圣诞快乐！</span>
             <div class="xc-santa-bob">
-            <svg class="xc-santa-svg" viewBox="0 0 140 160" aria-hidden="true">
-              <ellipse cx="70" cy="151" rx="42" ry="7" fill="rgba(0,0,0,.35)"/>
-              <rect x="52" y="126" width="15" height="18" rx="6" fill="#2a1c26"/>
-              <rect x="73" y="126" width="15" height="18" rx="6" fill="#2a1c26"/>
-              <path d="M48 140h23c4 0 7 3 7 6v2H48z" fill="#17111a"/>
-              <path d="M69 140h23c4 0 7 3 7 6v2H69z" fill="#17111a"/>
-              <path d="M46 86 C32 92 27 105 30 116" fill="none" stroke="#cf2233" stroke-width="15" stroke-linecap="round"/>
-              <circle cx="30" cy="118" r="8" fill="#fff"/>
-              <rect x="39" y="78" width="62" height="54" rx="21" fill="#d62839"/>
-              <path d="M41 122h58c2 0 4 2 4 5s-2 6-5 6H42c-3 0-5-2-5-6s2-5 4-5z" fill="#fff"/>
-              <rect x="40" y="104" width="60" height="11" fill="#2b1b22"/>
-              <rect x="62" y="102" width="16" height="15" rx="3" fill="#f6c95a" stroke="#a9771f" stroke-width="1.5"/>
-              <path d="M66 107h8v5h-8z" fill="#2b1b22"/>
-              <circle cx="70" cy="94" r="2.6" fill="#f6c95a"/>
-              <g class="xc-arm">
-                <path d="M96 88 C111 84 121 70 119 56" fill="none" stroke="#cf2233" stroke-width="15" stroke-linecap="round"/>
-                <circle cx="119" cy="53" r="8" fill="#fff"/>
-              </g>
-              <circle cx="70" cy="55" r="25" fill="#ffd9b8"/>
-              <path d="M45 60 C42 78 52 96 70 99 C88 96 98 78 95 60 C92 70 84 76 70 76 C56 76 48 70 45 60z" fill="#fff"/>
-              <path d="M46 58c2 12 10 22 24 27 14-5 22-15 24-27-8 8-16 11-24 11s-16-3-24-11z" fill="#fff" stroke="#e9e2ef" stroke-width="1"/>
-              <path d="M56 67c4-3 9-3 13 0M84 67c-4-3-9-3-13 0" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
-              <circle cx="55" cy="61" r="5" fill="rgba(255,120,125,.42)"/>
-              <circle cx="85" cy="61" r="5" fill="rgba(255,120,125,.42)"/>
-              <ellipse cx="60" cy="52" rx="3" ry="3.6" fill="#2a1c24"/>
-              <ellipse cx="80" cy="52" rx="3" ry="3.6" fill="#2a1c24"/>
-              <circle cx="59" cy="51" r="1" fill="#fff"/>
-              <circle cx="79" cy="51" r="1" fill="#fff"/>
-              <path d="M54 46c3-2 7-2 10 0M76 46c3-2 7-2 10 0" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
-              <circle cx="70" cy="59" r="5" fill="#f08a86"/>
-              <path d="M47 36 C48 19 62 7 79 8 C92 9 104 19 108 31 C100 26 86 23 70 23 C59 23 52 28 47 36z" fill="#d62839"/>
-              <rect x="42" y="30" width="57" height="12" rx="6" fill="#fff"/>
-              <circle cx="110" cy="31" r="7" fill="#fff"/>
-            </svg>
+            <div class="xc-santa-scale">
+              <div class="xc-s3">
+                <div class="s-shadow"></div>
+                <div class="s-legs"><span></span><span></span></div>
+                <div class="s-body">
+                  <div class="s-button b1"></div><div class="s-button b2"></div>
+                  <div class="s-belt"></div><div class="s-buckle"></div>
+                  <div class="s-trim"></div>
+                </div>
+                <div class="s-arm left"></div>
+                <div class="s-arm right"></div>
+                <div class="s-head">
+                  <div class="s-cheek l"></div><div class="s-cheek r"></div>
+                  <div class="s-eye l"></div><div class="s-eye r"></div>
+                  <div class="s-brow l"></div><div class="s-brow r"></div>
+                  <div class="s-beard"></div>
+                  <div class="s-nose"></div>
+                  <div class="s-moustache"><span class="l"></span><span class="r"></span></div>
+                </div>
+                <div class="s-hat">
+                  <div class="s-hat-cone"></div>
+                  <div class="s-hat-brim"></div>
+                  <div class="s-pom"></div>
+                </div>
+              </div>
             </div>
+          </div>
           </div>
           <div class="xc-inner-hi">Merry Christmas</div>
           <div class="xc-inner-h2">圣诞快乐</div>
           <div class="xc-inner-line"></div>
           <p class="xc-inner-p" id="xcardMsg" contenteditable="false" spellcheck="false" data-ph="点击写下你的祝福" role="textbox" aria-label="贺卡祝福语"></p>
           <div class="xc-edit-hint">点击信纸可修改祝福语</div>
-          <div class="xc-inner-sign">来自 · 夜空八音盒</div>
+          <div class="xc-inner-sign">来自 · <span id="xcardFrom" contenteditable="false" spellcheck="false" data-ph="写上署名" role="textbox" aria-label="贺卡署名" title="点击可修改署名">夜空八音盒</span></div>
           <button id="xcardAccept" type="button" disabled>收下</button>
         </div>
       </div>
@@ -265,6 +314,7 @@ background:linear-gradient(135deg,#ffe7ad 0%,#f3c46a 52%,#d99a3c 100%);box-shado
             <div class="xc-cover-sub">圣诞快乐</div>
           </div></div>
           <div class="xc-face back"></div>
+          <div class="xc-edge top"></div><div class="xc-edge bottom"></div><div class="xc-edge left"></div><div class="xc-edge right"></div>
         </div>
         <div class="xc-door right" aria-hidden="true">
           <div class="xc-face front"><div class="xc-art">
@@ -274,6 +324,7 @@ background:linear-gradient(135deg,#ffe7ad 0%,#f3c46a 52%,#d99a3c 100%);box-shado
             <div class="xc-cover-sub">圣诞快乐</div>
           </div></div>
           <div class="xc-face back"></div>
+          <div class="xc-edge top"></div><div class="xc-edge bottom"></div><div class="xc-edge left"></div><div class="xc-edge right"></div>
         </div>
       </div>
     </div>
@@ -1563,21 +1614,30 @@ $('#bMusic').addEventListener('click',()=>Music.toggle());
 
 /* =======================================================
    开场 3D 贺卡 —— 随指针 3D 倾斜，点击对开拆开；
-   翻开后弹出可互动的圣诞老人，祝福语默认文案可点击自定义并存本地
+   翻开后弹出可转向的立体圣诞老人，祝福语与署名可点击自定义并存本地
    ======================================================= */
 let introDone=false;
 const xcard=$('#xcard'), xcCard=$('#xcCard'), xcDoorsEl=$('#xcDoors'), xcAcceptEl=$('#xcardAccept');
-const xcTilt=$('#xcTilt'), xcSanta=$('#xcSanta'), xcSantaSay=$('#xcSantaSay'), xcMsg=$('#xcardMsg');
+const xcTilt=$('#xcTilt'), xcSanta=$('#xcSanta'), xcSantaSay=$('#xcSantaSay'), xcMsg=$('#xcardMsg'), xcFrom=$('#xcardFrom');
 if(xcard&&xcCard&&xcDoorsEl&&xcAcceptEl){
   const MSG_KEY='xmas:card-msg:v1', MSG_DEFAULT='愿这个冬天，星光落满你的窗台，温暖赶走所有寒意。';
-  let cardMsg=MSG_DEFAULT;
+  const FROM_KEY='xmas:card-from:v1', FROM_DEFAULT='夜空八音盒';
+  let cardMsg=MSG_DEFAULT, cardFrom=FROM_DEFAULT;
   try{ const saved=localStorage.getItem(MSG_KEY); if(saved&&saved.trim()) cardMsg=saved; }catch(e){}
+  try{ const saved=localStorage.getItem(FROM_KEY); if(saved&&saved.trim()) cardFrom=saved; }catch(e){}
   if(xcMsg) xcMsg.textContent=cardMsg;
+  if(xcFrom) xcFrom.textContent=cardFrom;
   const saveCardMsg=()=>{
     if(!xcMsg) return;
     const v=(xcMsg.textContent||'').replace(/\s+/g,' ').trim().slice(0,80);
     if(v!==xcMsg.textContent) xcMsg.textContent=v;
     try{ localStorage.setItem(MSG_KEY,v); }catch(e){}
+  };
+  const saveCardFrom=()=>{
+    if(!xcFrom) return;
+    const v=(xcFrom.textContent||'').replace(/\s+/g,' ').trim().slice(0,20);
+    if(v!==xcFrom.textContent) xcFrom.textContent=v;
+    try{ localStorage.setItem(FROM_KEY,v); }catch(e){}
   };
   if(xcMsg){
     let msgT=0;
@@ -1586,15 +1646,27 @@ if(xcard&&xcCard&&xcDoorsEl&&xcAcceptEl){
     xcMsg.addEventListener('click',e=>e.stopPropagation());
     xcMsg.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); xcMsg.blur(); } e.stopPropagation(); });
   }
-  /* 指针移动时整张贺卡轻微 3D 倾斜 */
+  if(xcFrom){
+    let fromT=0;
+    xcFrom.addEventListener('input',()=>{ clearTimeout(fromT); fromT=setTimeout(saveCardFrom,320); });
+    xcFrom.addEventListener('blur',()=>{ if(!(xcFrom.textContent||'').trim()) xcFrom.textContent=FROM_DEFAULT; saveCardFrom(); });
+    xcFrom.addEventListener('click',e=>e.stopPropagation());
+    xcFrom.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); xcFrom.blur(); } e.stopPropagation(); });
+  }
+  /* 指针移动时整张贺卡 3D 倾斜，圣诞老人也跟着转向 */
+  const resetTilt=()=>{
+    if(xcTilt) xcTilt.style.transform='';
+    if(xcSanta){ xcSanta.style.setProperty('--sry','0deg'); xcSanta.style.setProperty('--srx','0deg'); }
+  };
   if(xcTilt){
     const tilt=e=>{
       if(xcard.hidden||xcard.classList.contains('out')) return;
       const nx=clamp((e.clientX/innerWidth-.5)*2,-1,1), ny=clamp((e.clientY/innerHeight-.5)*2,-1,1);
-      xcTilt.style.transform=`rotateX(${(-ny*7).toFixed(2)}deg) rotateY(${(nx*11).toFixed(2)}deg)`;
+      xcTilt.style.transform=`rotateX(${(-ny*8).toFixed(2)}deg) rotateY(${(nx*13).toFixed(2)}deg)`;
+      if(xcSanta){ xcSanta.style.setProperty('--sry',(nx*30).toFixed(1)+'deg'); xcSanta.style.setProperty('--srx',(-ny*18).toFixed(1)+'deg'); }
     };
     xcard.addEventListener('pointermove',tilt);
-    xcard.addEventListener('pointerleave',()=>{ xcTilt.style.transform=''; });
+    xcard.addEventListener('pointerleave',resetTilt);
   }
   /* 圣诞老人：点击或回车互动，蹦跳并冒气泡 */
   const SAYS=['Ho ho ho! 圣诞快乐！','Merry Christmas! 记得许愿哦～','收到你的祝福啦！','再点一下，好运加倍！'];
@@ -1616,6 +1688,7 @@ if(xcard&&xcCard&&xcDoorsEl&&xcAcceptEl){
     xcAcceptEl.disabled=false;
     if(xcSanta) xcSanta.tabIndex=0;
     if(xcMsg) xcMsg.setAttribute('contenteditable','true');
+    if(xcFrom) xcFrom.setAttribute('contenteditable','true');
   };
   xcDoorsEl.addEventListener('click',openCard);
   xcDoorsEl.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openCard(); } });
