@@ -1104,13 +1104,20 @@
             toast('已保存 '+list.length+' 句祝福语');
         }
     }
-    /* 入口按钮：主窗口标题栏的自定义按钮 */
+    /* 入口按钮：主窗口标题栏 + 常驻浮动按钮（主窗口关闭后仍可打开） */
     var setBtn=document.getElementById('bsetBtn');
     if(setBtn) setBtn.addEventListener('click',openSetting);
-    /* 首次进入且没有任何图片时，轻提示一次（不强制） */
+    var fab=document.createElement('button');
+    fab.id='bsetFab'; fab.type='button'; fab.title='自定义图片和祝福语'; fab.setAttribute('aria-label','自定义');
+    fab.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.55A4 4 0 1 0 14 17.55V7h4V3h-6z"/><circle cx="7.2" cy="17.4" r="2.6"/><circle cx="15.2" cy="15" r="2.6"/></svg>';
+    fab.addEventListener('click',openSetting);
+    document.body.appendChild(fab);
+    /* 首次进入且没有任何图片时，轻提示一次（提示本身也可点） */
     if(!hasUserImages()){
-        var hint=document.createElement('div');
-        hint.className='bset-hint'; hint.textContent='点标题旁的 ⋯ 可上传自己的图片和祝福语';
+        var hint=document.createElement('button');
+        hint.className='bset-hint'; hint.type='button';
+        hint.textContent='点这里上传自己的图片和祝福语';
+        hint.addEventListener('click',function(){ hint.classList.remove('on'); openSetting(); });
         document.body.appendChild(hint);
         setTimeout(function(){ hint.classList.add('on'); },3000);
         setTimeout(function(){ hint.classList.remove('on'); },9000);
