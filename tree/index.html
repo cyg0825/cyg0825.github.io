@@ -1153,9 +1153,9 @@ $('#bClear').addEventListener('click',clearPhotos);
    —— 与祝福语分开保存（独立 localStorage key），默认“Merry Christmas!”
    —— 聚焦时全选，方便直接覆盖；空内容自动回填默认
    ======================================================= */
-const TITLE_KEY='xmas:title:v1', TITLE_DEFAULT='Merry Christmas!';
-try{ const savedTitle=localStorage.getItem(TITLE_KEY); if(savedTitle) title.textContent=savedTitle; }catch(e){}
-const saveTitle=()=>{ let v=(title.textContent||'').replace(/\s+/g,' ').trim().slice(0,60); if(!v) v=TITLE_DEFAULT; if(v!==title.textContent) title.textContent=v; try{ localStorage.setItem(TITLE_KEY,v); }catch(e){} };
+const TITLE_KEY='xmas:title:v1';
+try{ const savedTitle=localStorage.getItem(TITLE_KEY); if(savedTitle!==null) title.textContent=savedTitle; }catch(e){}
+const saveTitle=()=>{ const v=(title.textContent||'').replace(/\s+/g,' ').trim().slice(0,60); if(v!==title.textContent) title.textContent=v; try{ localStorage.setItem(TITLE_KEY,v); }catch(e){} };
 title.addEventListener('focus',()=>{ const r=document.createRange(); r.selectNodeContents(title); const sel=getSelection(); sel.removeAllRanges(); sel.addRange(r); });
 let titleTimer=0;
 title.addEventListener('input',()=>{ clearTimeout(titleTimer); titleTimer=setTimeout(saveTitle,320); });
