@@ -1057,8 +1057,9 @@
                 userImages=[]; storeUserImages(); renderImgGrid(); toast('图片已清空');
             });
             document.getElementById('bsSaveTxt').addEventListener('click',saveWishes);
-            document.getElementById('bsetText').value=(loadUserWishes()||[]).join('\n');
         }
+        /* 输入框始终展示当前生效的祝福语（未自定义时即默认那组），用户可自行删改 */
+        document.getElementById('bsetText').value=ACTIVE_WISHES.join('\n');
         renderImgGrid();
         settingBox.hidden=false;
     }
@@ -1098,6 +1099,7 @@
         if(!list.length){
             try{ localStorage.removeItem(TXT_KEY); }catch(e){}
             ACTIVE_WISHES=isBirthday?BIRTHDAY_WISHES:DAILY_WISHES;
+            document.getElementById('bsetText').value=ACTIVE_WISHES.join('\n');
             toast('已恢复默认祝福语');
         }else{
             storeUserWishes(list); ACTIVE_WISHES=list;
