@@ -182,3 +182,19 @@ polyline.out{transition:opacity .2s; opacity:0}
 #goals .gi.miss{background:linear-gradient(135deg,#ffe2dd,#f1a79e);border-color:#f4c7bf}
 #goals .gi.miss svg{stroke:#a33c2e}
 #goals .goal.warn b{color:var(--danger)}
+
+/* ==== 上传自己的图片 ==== */
+#faceUp{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,18,28,.55);backdrop-filter:blur(4px)}
+.fu-card{width:min(560px,100%);max-height:92vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.28);padding:20px}
+.fu-card h2{margin:0 0 8px;font-size:20px}
+.fu-lead{margin:0 0 14px;color:var(--ink2);font-size:13px}
+.fu-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.fu-cell{aspect-ratio:1;border-radius:8px;border:1px dashed var(--line);background:color-mix(in srgb,var(--accent) 8%,var(--card));display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--ink2);background-size:cover;background-position:center}
+.fu-cell.on{border:1px solid var(--accent);background-color:transparent}
+.fu-count{margin:12px 0;font-size:13px;color:var(--ink2)}
+.fu-btns{display:flex;gap:10px;flex-wrap:wrap}
+.fu-pick,.fu-go{display:inline-flex;align-items:center;justify-content:center;padding:10px 18px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid var(--accent);background:transparent;color:var(--accent2)}
+.fu-go{background:var(--accent);border-color:var(--accent);color:#fff}
+.fu-go:disabled{opacity:.45;cursor:not-allowed}
+.fu-reset{display:block;margin:12px 0 0 auto;padding:6px 10px;border:0;background:none;color:var(--ink2);font-size:13px;cursor:pointer;text-decoration:underline}
+@media (max-width:480px){.fu-grid{grid-template-columns:repeat(5,1fr)}}

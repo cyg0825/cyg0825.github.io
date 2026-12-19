@@ -22,7 +22,6 @@ var LEVELS=[
   {c:15,r:12,f:30,t:640,h:1,s:2,grav:'random'}
 ];
 var GRAV_TXT={left:'聚拢·左',center:'聚拢·中',random:'聚拢·随机'};
-var NFACE=30;
 var DIRS=[[-1,0],[1,0],[0,-1],[0,1]];
 
 function rngOf(seed){
@@ -189,6 +188,134 @@ function compactG(g,mode){
 }
 /* ==== 界面 ==== */
 var $=function(id){return document.getElementById(id);};
+
+/* =======================================================
+   本地图库 —— 首次进入由用户自己上传 30 张图片，压缩后存浏览器本地
+   —— 站点不再内置真人照片，版权责任转移到上传者
+   —— 统一走 faceUrl(f) 取图：本地图库优先，缺图时用纯色占位
+   ======================================================= */
+var NFACE=30;
+var FACE_KEY='link-faces-v1';
+var FACE_SIZE=160;
+var faces=[];                 // 30 项：dataURL 或 ''
+function loadFaces(){
+  try{ var a=JSON.parse(localStorage.getItem(FACE_KEY)||'[]'); faces=Array.isArray(a)?a:[]; }catch(e){ faces=[]; }
+  if(faces.length<NFACE){ for(var i=faces.length;i<NFACE;i++) faces[i]=''; faces.length=NFACE; }
+}
+function storeFaces(){ try{ localStorage.setItem(FACE_KEY,JSON.stringify(faces)); }catch(e){} }
+function hasFaces(){ for(var i=0;i<NFACE;i++) if(faces[i]) return true; return false; }
+function faceUrl(f){
+  var i=(f|0)-1; if(i<0) i=0; if(i>=NFACE) i=NFACE-1;
+  return faces[i]||placeholder(i);
+}
+var _phCache={};
+function placeholder(i){
+  if(_phCache[i]) return _phCache[i];
+  var hue=(i*37)%360;
+  var svg='<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">'+
+    '<rect width="160" height="160" fill="hsl('+hue+',55%,72%)"/>'+
+    '<text x="80" y="96" font-size="64" font-family="sans-serif" font-weight="700" fill="rgba(255,255,255,.85)" text-anchor="middle">'+(i+1)+'</text></svg>';
+  return _phCache[i]='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
+/* 把一张图片文件压成正方形 dataURL（居中裁剪，保留主体） */
+function compressFace(file){
+  return new Promise(function(resolve){
+    var fr=new FileReader();
+    fr.onload=function(){
+      var im=new Image();
+      im.onload=function(){
+        var c=document.createElement('canvas'); c.width=c.height=FACE_SIZE;
+        var ctx=c.getContext('2d');
+        var s=Math.min(im.width,im.height);
+        var sx=(im.width-s)/2, sy=(im.height-s)/2;
+        ctx.drawImage(im,sx,sy,s,s,0,0,FACE_SIZE,FACE_SIZE);
+        resolve(c.toDataURL('image/jpeg',0.72));
+      };
+      im.onerror=function(){ resolve(''); };
+      im.src=fr.result;
+    };
+    fr.onerror=function(){ resolve(''); };
+    fr.readAsDataURL(file);
+  });
+}
+loadFaces();
+
+/* 上传引导弹层：首次进入或未上传时弹出；选够图片后压缩存本地 */
+var _faceDone=null, _facePicking=[];
+function openFaceUpload(done){
+  _faceDone=typeof done==='function'?done:null;
+  _facePicking=faces.slice();
+  var box=$('faceUp');
+  if(!box){
+    box=document.createElement('div'); box.id='faceUp'; box.hidden=true;
+    box.innerHTML=
+      '<div class="fu-card">'+
+      '<h2>上传你的图片</h2>'+
+      '<p class="fu-lead">这个游戏的图案由你自己提供。选 30 张图片（照片、图标、风景都行），会自动压缩裁剪后只保存在这台设备的浏览器里，不会上传到服务器，也不会使用站点内置图片。</p>'+
+      '<div class="fu-grid" id="fuGrid"></div>'+
+      '<p class="fu-count" id="fuCount">已选 0 / 30</p>'+
+      '<div class="fu-btns">'+
+      '<label class="fu-pick">选择图片<input type="file" id="fuFile" accept="image/*" multiple hidden></label>'+
+      '<button id="fuStart" class="fu-go" disabled>开始游戏</button>'+
+      '</div>'+
+      '<button id="fuReset" class="fu-reset">清空重选</button>'+
+      '</div>';
+    document.body.appendChild(box);
+    $('fuFile').addEventListener('change',onFacePick);
+    $('fuStart').addEventListener('click',finishFaceUpload);
+    $('fuReset').addEventListener('click',function(){
+      _facePicking=[]; faces=[];
+      for(var i=0;i<NFACE;i++){ _facePicking[i]=''; faces[i]=''; }
+      storeFaces(); renderFaceGrid(); syncFaceUI();
+    });
+  }
+  renderFaceGrid(); syncFaceUI();
+  box.hidden=false;
+  document.documentElement.classList.add('site-loading-active');
+}
+function onFacePick(e){
+  var files=Array.prototype.slice.call(e.target.files||[]);
+  e.target.value='';
+  if(!files.length) return;
+  var btn=$('fuStart'); btn.disabled=true; btn.textContent='处理中…';
+  var chain=Promise.resolve();
+  files.forEach(function(file){
+    chain=chain.then(function(){
+      return compressFace(file).then(function(data){
+        var slot=-1;
+        for(var i=0;i<NFACE;i++) if(!_facePicking[i]){ slot=i; break; }
+        if(slot<0) slot=_facePicking.length%NFACE;
+        if(slot<NFACE){ _facePicking[slot]=data; renderFaceGrid(); syncFaceUI(); }
+      });
+    });
+  });
+  chain.then(function(){ btn.disabled=false; btn.textContent='开始游戏'; });
+}
+function renderFaceGrid(){
+  var g=$('fuGrid'); if(!g) return; g.innerHTML='';
+  for(var i=0;i<NFACE;i++){
+    var c=document.createElement('div'); c.className='fu-cell'+(_facePicking[i]?' on':'');
+    if(_facePicking[i]) c.style.backgroundImage='url('+_facePicking[i]+')';
+    else c.textContent=i+1;
+    g.appendChild(c);
+  }
+}
+function syncFaceUI(){
+  var n=0; for(var i=0;i<NFACE;i++) if(_facePicking[i]) n++;
+  $('fuCount').textContent='已选 '+n+' / '+NFACE+(n<NFACE?'（不足会自动用占位补齐）':'');
+  $('fuStart').disabled=n===0;
+}
+function finishFaceUpload(){
+  faces=_facePicking.slice();
+  for(var i=faces.length;i<NFACE;i++) faces[i]='';
+  faces.length=NFACE;
+  storeFaces();
+  $('faceUp').hidden=true;
+  document.documentElement.classList.remove('site-loading-active');
+  var fn=_faceDone; _faceDone=null;
+  if(fn) fn();
+}
+
 var SAVE_KEY='link-save';
 var save=loadSave();
 var S=null, timer=0, lastMatch=0, combo=0, runBase=0;
@@ -349,8 +476,7 @@ function tileEl(r,c,f,cell){
     var bk=document.createElement('i'); bk.className='bk'; sp.appendChild(bk);
   }
   var img=document.createElement('img');
-  img.src='img/image'+(f-1)+'.jpg'; img.alt=''; img.decoding='async';
-  img.onerror=function(){ sp.classList.add('ph'); sp.textContent=f; img.remove(); };
+  img.src=faceUrl(f); img.alt=''; img.decoding='async';
   sp.appendChild(img); el.appendChild(sp);
   return el;
 }
@@ -864,7 +990,7 @@ function m3RenderGoals(){
   for(var i=0;i<G.lv.g.length;i++){
     var q=G.lv.g[i], cur=G.prog[i], done=cur>=q.n, icon='', name=M3_GOAL_NAME[q.k];
     if(q.k==='elem'){
-      icon='<i class="gi face" style="background-image:url(img/image'+(G.targets[q.t||0]-1)+'.jpg)"></i>';
+      icon='<i class="gi face" style="background-image:url('+faceUrl(G.targets[q.t||0])+')"></i>';
       if(G.lv.type==='消除两种元素') name=q.t===0?'元素①':'元素②';
     } else if(q.k==='drop') icon='<i class="gi drop">'+M3_DROP_SVG+'</i>';
     else if(q.k==='ice') icon='<i class="gi ice">'+M3_ICE_SVG+'</i>';
@@ -1490,6 +1616,7 @@ $('bMusic').onclick=function(){
   if(save.muted) bgm.pause(); else ensureMusic();
   syncMusic();
 };
+$('bFaces').onclick=function(){ openFaceUpload(null); };
 $('tabLink').onclick=function(){ save.game='link'; storeSave(); renderHome(); };
 $('tabM3').onclick=function(){ save.game='m3'; storeSave(); renderHome(); };
 $('tabMem').onclick=function(){ save.game='mem'; storeSave(); renderHome(); };
@@ -1541,22 +1668,15 @@ $('hLvMax').textContent=LEVELS.length; $('sMaxAll').textContent=LEVELS.length;
 syncMusic();
 renderHome();
 
-/* 图案先备好再进关卡：首屏登记给全站加载页，进关卡时再确认一次，避免一堆空图块 */
+/* 图案先备好再进关卡：本地图库是 dataURL，无需网络预加载；
+   未上传过则先弹出上传引导，上传完成再继续进关 */
 (function () {
-  var loader = window.SiteLoading;
-  if (!loader) return;
-  var urls = [];
-  for (var i = 0; i < NFACE; i++) urls.push('img/image' + i + '.jpg');
-  loader.track(loader.preloadImages(urls));
   ['start', 'startM3', 'startMem'].forEach(function (name) {
     var origin = window[name];
     if (typeof origin !== 'function') return;
     window[name] = function (level) {
-      var release = loader.busy('正在准备图片…', '马上就可以开始啦');
-      loader.preloadImages(urls, function (p) { loader.progress(p); }, 2500).then(function () {
-        release();
-        origin(level);
-      });
+      if (hasFaces()) { origin(level); return; }
+      openFaceUpload(function () { origin(level); });
     };
   });
 })();
