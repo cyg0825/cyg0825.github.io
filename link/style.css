@@ -40,6 +40,7 @@ button{
 }
 #tools button.ico{padding:0 9px; min-width:40px; display:inline-flex; align-items:center; justify-content:center}
 #tools .ico svg{width:19px; height:19px; display:block; fill:currentColor}
+#tools #bFaces svg{fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
 #bMusic .slash{fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; display:none}
 #bMusic.off .slash{display:block}
 button:hover:not(:disabled){border-color:var(--accent); color:var(--accent2)}
