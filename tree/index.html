@@ -19,10 +19,12 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #gl{touch-action:none;cursor:grab}
 #gl.drag{cursor:grabbing}
 #snow{pointer-events:none}
-#title{position:fixed;left:0;right:0;bottom:max(9.5vh,78px);text-align:center;pointer-events:none;
+#title{position:fixed;left:0;right:0;bottom:max(9.5vh,78px);width:max-content;max-width:92vw;margin:0 auto;text-align:center;pointer-events:auto;
 font-family:"Great Vibes","Monotype Corsiva","Apple Chancery",cursive;font-size:clamp(44px,7.4vw,92px);line-height:1;color:#fff;
-text-shadow:0 0 12px rgba(255,220,240,.8),0 0 40px rgba(190,170,255,.55);opacity:0;transform:translateY(12px);transition:opacity 2.4s ease,transform 2.4s ease}
+text-shadow:0 0 12px rgba(255,220,240,.8),0 0 40px rgba(190,170,255,.55);opacity:0;transform:translateY(12px);transition:opacity 2.4s ease,transform 2.4s ease;cursor:text;outline:none}
 #title.on{opacity:1;transform:none}
+#title:focus{text-shadow:0 0 16px rgba(255,255,255,.95),0 0 44px rgba(190,170,255,.7)}
+#title:empty::before{content:attr(data-ph);color:rgba(255,235,245,.42)}
 /* =======================================================
    祝福语 —— 标题下方一行可编辑的手写短句
    —— 点击即可直接改写，默认“圣诞快乐”
@@ -86,7 +88,7 @@ box-shadow:0 0 0 1px rgba(255,255,255,.25),0 8px 30px rgba(0,0,0,.5);background:
 <script src="/js/site-loading.js"></script>
 <canvas id="gl"></canvas>
 <canvas id="snow"></canvas>
-<div id="title">Merry Christmas!</div>
+<div id="title" contenteditable="true" spellcheck="false" data-ph="点击编辑标题">Merry Christmas!</div>
 <div id="bless" contenteditable="true" spellcheck="false" data-ph="点击写下你的祝福">圣诞快乐</div>
 <div id="blessTip" spellcheck="false">点击可编辑祝福语</div>
 <div id="ui2">
@@ -1145,6 +1147,20 @@ function syncPhotoUI(){ const has=livePhotos().length>0; $('#bPhoto').classList.
 function clearPhotos(){ focus=null; const t0=time; livePhotos().forEach(o=>o.dying=t0); syncPhotoUI(); PhotoStore.clear();
   setTimeout(()=>{ for(let i=items.length-1;i>=0;i--){ const o=items[i]; if(o.type===0&&o.dying!==undefined){ gl.deleteTexture(o.tex); items.splice(i,1); } } },700); }
 $('#bClear').addEventListener('click',clearPhotos);
+
+/* =======================================================
+   主标题 —— 点击直接改写，失焦或回车后写入本地
+   —— 与祝福语分开保存（独立 localStorage key），默认“Merry Christmas!”
+   —— 聚焦时全选，方便直接覆盖；空内容自动回填默认
+   ======================================================= */
+const TITLE_KEY='xmas:title:v1', TITLE_DEFAULT='Merry Christmas!';
+try{ const savedTitle=localStorage.getItem(TITLE_KEY); if(savedTitle) title.textContent=savedTitle; }catch(e){}
+const saveTitle=()=>{ let v=(title.textContent||'').replace(/\s+/g,' ').trim().slice(0,60); if(!v) v=TITLE_DEFAULT; if(v!==title.textContent) title.textContent=v; try{ localStorage.setItem(TITLE_KEY,v); }catch(e){} };
+title.addEventListener('focus',()=>{ const r=document.createRange(); r.selectNodeContents(title); const sel=getSelection(); sel.removeAllRanges(); sel.addRange(r); });
+let titleTimer=0;
+title.addEventListener('input',()=>{ clearTimeout(titleTimer); titleTimer=setTimeout(saveTitle,320); });
+title.addEventListener('blur',()=>{ saveTitle(); });
+title.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); title.blur(); } });
 
 /* =======================================================
    祝福语 —— 点击直接改写，失焦或回车后写入本地
