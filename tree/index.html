@@ -76,6 +76,79 @@ box-shadow:0 0 0 1px rgba(255,255,255,.25),0 8px 30px rgba(0,0,0,.5);background:
 #cam.on #gTag{opacity:1}
 @media (prefers-reduced-motion:reduce){#title{transition:none}}
 @media (max-width:600px){#cam{width:112px;height:84px}}
+
+/* =======================================================
+   开场 3D 贺卡 —— 对开双门贺卡，点击后沿两侧向外翻开
+   —— 点“收下”后卡片淡出，粒子树才开始显现
+   ======================================================= */
+#xcard{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;
+background:radial-gradient(120% 90% at 50% 8%,#16224a 0%,#0a1128 42%,#030612 100%);
+transition:opacity 1s ease,transform 1s ease;overflow:hidden}
+#xcard[hidden]{display:none}
+#xcard::before,#xcard::after{content:"";position:absolute;inset:-10%;pointer-events:none;background-repeat:repeat;opacity:.85}
+#xcard::before{background-image:radial-gradient(1.6px 1.6px at 20% 30%,rgba(255,255,255,.85) 50%,transparent 52%),radial-gradient(1.2px 1.2px at 70% 15%,rgba(255,236,210,.8) 50%,transparent 52%),radial-gradient(1.4px 1.4px at 45% 70%,rgba(210,225,255,.7) 50%,transparent 52%),radial-gradient(1px 1px at 85% 60%,rgba(255,255,255,.65) 50%,transparent 52%),radial-gradient(2px 2px at 12% 82%,rgba(255,210,235,.65) 50%,transparent 54%);background-size:280px 280px,340px 340px,300px 300px,380px 380px,420px 420px;animation:xcTwinkle 5s ease-in-out infinite alternate}
+#xcard::after{background:radial-gradient(60% 45% at 50% 105%,rgba(120,90,220,.35) 0%,transparent 70%),radial-gradient(40% 35% at 10% 0%,rgba(255,180,120,.12) 0%,transparent 70%)}
+@keyframes xcTwinkle{from{opacity:.45}to{opacity:1}}
+#xcard.out{opacity:0;transform:scale(1.08);pointer-events:none}
+.xc-wrap{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:18px;perspective:1600px}
+.xc-card{position:relative;width:min(82vw,360px);height:min(64vh,480px);transform-style:preserve-3d;transform:rotateX(3deg);transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.xc-doors{position:absolute;inset:0;z-index:2;transform-style:preserve-3d;cursor:pointer;outline:none}
+.xc-card:not(.open) .xc-inner{pointer-events:none}
+.xc-door{position:absolute;top:0;width:50%;height:100%;transform-style:preserve-3d;transition:transform 1.15s cubic-bezier(.32,.72,.24,1);will-change:transform}
+.xc-door.left{left:0;transform-origin:left center}
+.xc-door.right{right:0;transform-origin:right center}
+.xc-card.open .xc-doors{pointer-events:none}
+.xc-card.open .xc-door.left{transform:rotateY(-118deg)}
+.xc-card.open .xc-door.right{transform:rotateY(118deg)}
+.xc-face{position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:16px}
+.xc-door.left .xc-face{border-radius:16px 0 0 16px}
+.xc-door.right .xc-face{border-radius:0 16px 16px 0}
+.xc-face.front{background:#5a1322;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.xc-face.back{transform:rotateY(180deg);background:linear-gradient(160deg,#101a3d 0%,#0a1230 100%)}
+.xc-face.back::before{content:"";position:absolute;inset:8px;border:1px solid rgba(199,168,232,.32);border-radius:10px}
+.xc-art{position:absolute;top:0;width:200%;height:100%;color:#ffe3a3;
+background:
+ radial-gradient(2px 2px at 18% 24%,rgba(255,240,200,.9) 50%,transparent 52%),
+ radial-gradient(1.6px 1.6px at 82% 18%,rgba(255,240,200,.8) 50%,transparent 52%),
+ radial-gradient(1.8px 1.8px at 76% 68%,rgba(255,230,190,.7) 50%,transparent 52%),
+ radial-gradient(1.4px 1.4px at 24% 74%,rgba(255,230,190,.65) 50%,transparent 52%),
+ radial-gradient(120% 80% at 50% 0%,rgba(255,220,150,.16) 0%,transparent 55%),
+ linear-gradient(160deg,#7d1f2d 0%,#5a1322 48%,#3d0c1b 100%)}
+.xc-door.left .xc-art{left:0}
+.xc-door.right .xc-art{right:0}
+.xc-art::before{content:"";position:absolute;inset:9px;border:1px solid rgba(255,214,150,.5);border-radius:10px;pointer-events:none}
+.xc-art::after{content:"";position:absolute;inset:15px;border:1px solid rgba(255,214,150,.2);border-radius:7px;pointer-events:none}
+.xc-ribbon{position:absolute;left:50%;top:0;bottom:0;width:16px;transform:translateX(-50%);background:linear-gradient(90deg,#8f6a2a,#f5d98a 35%,#fff3c4 50%,#e8c373 65%,#8f6a2a);box-shadow:0 0 16px rgba(255,215,130,.35);opacity:.92}
+.xc-orn{position:absolute;left:50%;top:15%;width:58px;height:58px;transform:translateX(-50%);fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;filter:drop-shadow(0 0 8px rgba(255,220,150,.55))}
+.xc-cover-title{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);width:86%;text-align:center;font-family:"Great Vibes","Monotype Corsiva","Apple Chancery",cursive;color:#ffe9b8;line-height:1;
+text-shadow:0 2px 18px rgba(0,0,0,.55),0 0 26px rgba(255,200,120,.35)}
+.xc-cover-title span{display:block;font-size:clamp(36px,9.4vw,54px)}
+.xc-cover-title span+span{font-size:clamp(27px,7vw,41px);margin-top:4px}
+.xc-cover-sub{position:absolute;left:0;right:0;bottom:13%;text-align:center;font:600 12px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.42em;text-indent:.42em;color:rgba(255,232,196,.88)}
+.xc-inner{position:absolute;inset:0;z-index:1;border-radius:16px;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:30px 24px;
+background:linear-gradient(165deg,#18234d 0%,#121b3d 55%,#0b1230 100%);
+box-shadow:0 30px 70px rgba(0,0,0,.55),0 0 0 1px rgba(255,214,150,.35)}
+.xc-inner::before{content:"";position:absolute;inset:10px;border:1px solid rgba(255,214,150,.38);border-radius:12px;pointer-events:none}
+.xc-inner::after{content:"";position:absolute;inset:15px;border:1px solid rgba(199,168,232,.18);border-radius:9px;pointer-events:none}
+.xc-inner-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;color:#f4ecff;opacity:0;transform:translateY(10px);transition:opacity .65s ease .5s,transform .65s ease .5s}
+.xc-card.open .xc-inner-in{opacity:1;transform:none}
+.xc-inner-hi{font-family:"Great Vibes","Monotype Corsiva","Apple Chancery",cursive;font-size:clamp(32px,7.6vw,44px);line-height:1;color:#ffe1a8;text-shadow:0 0 22px rgba(255,190,110,.45)}
+.xc-inner-h2{font-family:"Ma Shan Zheng","Kaiti SC","STKaiti",serif;font-size:clamp(19px,4.6vw,25px);letter-spacing:.16em;color:#fff3e6;text-shadow:0 0 14px rgba(255,200,230,.35)}
+.xc-inner-line{width:64px;height:1px;background:linear-gradient(90deg,transparent,rgba(255,214,150,.75),transparent)}
+.xc-inner-p{font:14px/1.9 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.05em;color:#dbe4ff}
+.xc-inner-sign{font:12px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.14em;color:rgba(219,228,255,.62)}
+#xcardAccept{margin-top:12px;padding:11px 36px;border:0;border-radius:999px;cursor:pointer;font:600 15px/1 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.34em;text-indent:.34em;color:#3b2410;
+background:linear-gradient(135deg,#ffe7ad 0%,#f3c46a 52%,#d99a3c 100%);box-shadow:0 8px 24px rgba(255,196,110,.35),inset 0 1px 0 rgba(255,255,255,.6);transition:transform .2s,box-shadow .2s,opacity .2s}
+#xcardAccept:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(255,196,110,.5),inset 0 1px 0 rgba(255,255,255,.65)}
+#xcardAccept:active{transform:scale(.96)}
+#xcardAccept:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#xcardAccept:disabled{opacity:.55;cursor:default;transform:none}
+.xc-prompt{font:13px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.24em;color:rgba(230,238,255,.78);animation:xcPulse 2.2s ease-in-out infinite;transition:opacity .4s}
+@keyframes xcPulse{0%,100%{opacity:.4}50%{opacity:1}}
+#xcard.open .xc-prompt{opacity:0;animation:none}
+@media (max-width:520px){.xc-card.open{transform:rotateX(3deg) scale(.78)}}
+@media (max-width:420px){.xc-card{width:min(86vw,320px);height:min(60vh,430px)}.xc-inner{padding:22px 18px}.xc-inner-p{font-size:13px;line-height:1.8}}
+@media (prefers-reduced-motion:reduce){#xcard::before,.xc-prompt{animation:none}.xc-door{transition-duration:.35s}.xc-inner-in{transition-delay:0s}}
 </style>
 <link rel="stylesheet" href="/css/site-loading.css"></head>
 <body><div id="site-loading" role="status" aria-live="polite" aria-label="页面加载中">
@@ -105,6 +178,45 @@ box-shadow:0 0 0 1px rgba(255,255,255,.25),0 8px 30px rgba(0,0,0,.5);background:
 </div>
 <input type="file" id="file" accept="image/*" multiple hidden>
 <div id="cam"><video id="video" playsinline muted></video><canvas id="lm"></canvas><span id="gTag">待机</span></div>
+
+<!-- 开场 3D 贺卡：点击拆开，点“收下”后再出树与其它内容 -->
+<div id="xcard" role="dialog" aria-modal="true" aria-label="开场圣诞贺卡">
+  <div class="xc-wrap">
+    <div class="xc-card" id="xcCard">
+      <div class="xc-inner">
+        <div class="xc-inner-in">
+          <div class="xc-inner-hi">Merry Christmas</div>
+          <div class="xc-inner-h2">圣诞快乐</div>
+          <div class="xc-inner-line"></div>
+          <p class="xc-inner-p">愿这个冬天，<br>星光落满你的窗台，<br>温暖赶走所有寒意。</p>
+          <div class="xc-inner-sign">来自 · 夜空八音盒</div>
+          <button id="xcardAccept" type="button" disabled>收下</button>
+        </div>
+      </div>
+      <div class="xc-doors" id="xcDoors" role="button" tabindex="0" aria-label="点击拆开贺卡">
+        <div class="xc-door left">
+          <div class="xc-face front"><div class="xc-art">
+            <div class="xc-ribbon"></div>
+            <svg class="xc-orn" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6v52M12.5 16.5l39 31M12.5 47.5l39-31"/><path d="M32 14l-5 5M32 14l5 5M32 50l-5-5M32 50l5-5M16 22l1.4 6.6M16 22l6.6-1.4M48 42l-1.4-6.6M48 42l-6.6 1.4M16 42l1.4-6.6M16 42l6.6 1.4M48 22l-1.4 6.6M48 22l-6.6-1.4"/></svg>
+            <div class="xc-cover-title"><span>Merry</span><span>Christmas</span></div>
+            <div class="xc-cover-sub">圣诞快乐</div>
+          </div></div>
+          <div class="xc-face back"></div>
+        </div>
+        <div class="xc-door right" aria-hidden="true">
+          <div class="xc-face front"><div class="xc-art">
+            <div class="xc-ribbon"></div>
+            <svg class="xc-orn" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6v52M12.5 16.5l39 31M12.5 47.5l39-31"/><path d="M32 14l-5 5M32 14l5 5M32 50l-5-5M32 50l5-5M16 22l1.4 6.6M16 22l6.6-1.4M48 42l-1.4-6.6M48 42l-6.6 1.4M16 42l1.4-6.6M16 42l6.6 1.4M48 22l-1.4 6.6M48 22l-6.6-1.4"/></svg>
+            <div class="xc-cover-title"><span>Merry</span><span>Christmas</span></div>
+            <div class="xc-cover-sub">圣诞快乐</div>
+          </div></div>
+          <div class="xc-face back"></div>
+        </div>
+      </div>
+    </div>
+    <div class="xc-prompt">轻触贺卡 · 拆开圣诞祝福</div>
+  </div>
+</div>
 
 <script>
 {
@@ -1050,7 +1162,7 @@ function drawNoteRing(){
    ======================================================= */
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000); last=now; time+=dt;
-  build=Math.min(1,build+dt/6.5);
+  if(introDone) build=Math.min(1,build+dt/6.5);
   if(build>=1){ star=Math.min(1,star+dt*.9); if(!title.classList.contains('on')){ title.classList.add('on'); ui.classList.add('on'); $('#ui2').classList.add('on'); if(bless) bless.classList.add('on'); } }
   if(!dragging){ angle+=.27*dt+angV*dt; angV*=Math.exp(-dt*2); }
   mix+=(mixT-mix)*(1-Math.exp(-dt*1.6));
@@ -1380,11 +1492,33 @@ const Music={on:false,el:null,ctx:null,an:null,data:null,slow:0,userOff:false,
     this.slow+=(e-this.slow)*.05; return clamp((e-this.slow)*5,0,1); }
 };
 // 浏览器要求先交互才允许发声：首次点击自动播放，用户手动关闭后不再恢复
-const kick=()=>{ if(!Music.on&&!Music.userOff) Music.start(); removeEventListener('pointerdown',kick,true); removeEventListener('keydown',kick,true); };
-addEventListener('pointerdown',e=>{ if(e.target.closest&&e.target.closest('#bMusic')) return; kick(); },{capture:true,once:true});
+const kick=()=>{ if(!introDone) return; if(!Music.on&&!Music.userOff) Music.start(); removeEventListener('pointerdown',kick,true); removeEventListener('keydown',kick,true); };
+addEventListener('pointerdown',e=>{ if(e.target.closest&&e.target.closest('#bMusic')) return; kick(); },true);
 addEventListener('keydown',kick,true);
 $('#bMusic').addEventListener('click',()=>Music.toggle());
 
+/* =======================================================
+   开场 3D 贺卡 —— 点击沿两侧拆开，点“收下”后树才开始显现
+   ======================================================= */
+let introDone=false;
+const xcard=$('#xcard'), xcCard=$('#xcCard'), xcDoorsEl=$('#xcDoors'), xcAcceptEl=$('#xcardAccept');
+if(xcard&&xcCard&&xcDoorsEl&&xcAcceptEl){
+  const openCard=()=>{
+    if(xcCard.classList.contains('open')) return;
+    xcCard.classList.add('open'); xcard.classList.add('open');
+    xcAcceptEl.disabled=false;
+  };
+  xcDoorsEl.addEventListener('click',openCard);
+  xcDoorsEl.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openCard(); } });
+  xcAcceptEl.addEventListener('click',e=>{
+    e.stopPropagation();
+    if(introDone) return;
+    introDone=true;
+    xcard.classList.add('out');
+    if(!Music.on&&!Music.userOff) Music.start();
+    setTimeout(()=>{ xcard.hidden=true; },1050);
+  });
+}
 window.__x={setTheme,BF,SN,WZ,setSnow,clear:()=>clearPhotos(),get build(){return build},set build(v){build=v},scatter:toggleScatter,addTestPhoto:addPhoto,get items(){return items},set focus(v){focus=v}};
 requestAnimationFrame(frame);
 }
