@@ -1211,10 +1211,13 @@ const THEMES=[
   {n:'玫瑰金',c:[1,.62,.6],mix:1,rb:0,ui:'#ffb3a8'},
   {n:'深海蓝',c:[.32,.5,1],mix:1,rb:0,ui:'#7f9dff'},
   {n:'极光彩',c:[1,1,1],mix:1,rb:1,ui:'#ff9ad5'}];
+const THEME_KEY='xmas:theme:v1';
 const THEME={i:0,cur:[.2,.8,.35,0,0],tgt:[.2,.8,.35,0,0]};
-function setTheme(i){ THEME.i=i; const t=THEMES[i]; THEME.tgt=[t.c[0],t.c[1],t.c[2],t.mix,t.rb]; const b=$('#bTheme'); b.style.color=i?t.ui:''; b.classList.toggle('act',i>0);
+function setTheme(i,save=true){ THEME.i=i; const t=THEMES[i]; THEME.tgt=[t.c[0],t.c[1],t.c[2],t.mix,t.rb]; const b=$('#bTheme'); b.style.color=i?t.ui:''; b.classList.toggle('act',i>0);
   if(t.rb) b.style.color='#ffb3e0';
-  b.dataset.tip='树色：'+t.n; b.setAttribute('aria-label','切换树色：'+t.n); }
+  b.dataset.tip='树色：'+t.n; b.setAttribute('aria-label','切换树色：'+t.n);
+  if(save){ try{ localStorage.setItem(THEME_KEY,String(i)); }catch(e){} } }
+try{ const saved=parseInt(localStorage.getItem(THEME_KEY),10); if(Number.isInteger(saved)&&saved>=0&&saved<THEMES.length){ setTheme(saved,false); THEME.cur=THEME.tgt.slice(); } }catch(e){}
 $('#bTheme').addEventListener('click',()=>setTheme((THEME.i+1)%THEMES.length));
 
 const NOTE_G=['♪','♫','♩','♬','♪','♫','♪','♬','♩','♫','♪','♬','♫','♪'];
