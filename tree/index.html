@@ -1168,10 +1168,31 @@ function drawEffects(dt){
   updateWaltz(dt);
   if(updateButterfly(dt)){ drawLayer(BF.L); drawWings('front'); }
 }
-const fxBtn=(id,fn)=>$(id).addEventListener('click',()=>{ const on=fn(); $(id).classList.toggle('act',on); });
-fxBtn('#bFly',()=>{ BF.on=!BF.on; if(BF.on){ BF.since=0; if(BF.a<=0) BF.t=0; } return BF.on; });
-fxBtn('#bSnow',()=>{ setSnow(!SN.on); return SN.on; });
-fxBtn('#bWaltz',()=>{ WZ.on=!WZ.on; return WZ.on; });
+/* 氛围特效开关 —— 蝴蝶/雪花/华尔兹默认全部开启，点击按钮隐藏/恢复，选择存本地 */
+const FXS_KEY='xmas:fx:v1';
+const FXS={fly:true,snow:true,waltz:true};
+try{ const saved=JSON.parse(localStorage.getItem(FXS_KEY)||'null'); if(saved&&typeof saved==='object'){ if(typeof saved.fly==='boolean') FXS.fly=saved.fly; if(typeof saved.snow==='boolean') FXS.snow=saved.snow; if(typeof saved.waltz==='boolean') FXS.waltz=saved.waltz; } }catch(e){}
+const saveFXS=()=>{ try{ localStorage.setItem(FXS_KEY,JSON.stringify(FXS)); }catch(e){} };
+const fxSync=()=>{
+  const map={'#bFly':BF.on,'#bSnow':SN.on,'#bWaltz':WZ.on};
+  Object.keys(map).forEach(id=>$(id).classList.toggle('act',!!map[id]));
+};
+BF.on=FXS.fly; if(BF.on){ BF.since=0; if(BF.a<=0) BF.t=0; }
+setSnow(FXS.snow);
+WZ.on=FXS.waltz;
+fxSync();
+$('#bFly').addEventListener('click',()=>{
+  FXS.fly=!FXS.fly; BF.on=FXS.fly; if(BF.on){ BF.since=0; if(BF.a<=0) BF.t=0; }
+  fxSync(); saveFXS();
+});
+$('#bSnow').addEventListener('click',()=>{
+  FXS.snow=!FXS.snow; setSnow(FXS.snow);
+  fxSync(); saveFXS();
+});
+$('#bWaltz').addEventListener('click',()=>{
+  FXS.waltz=!FXS.waltz; WZ.on=FXS.waltz;
+  fxSync(); saveFXS();
+});
 
 /* =======================================================
    树色主题 —— 十一套配色循环
@@ -1526,8 +1547,9 @@ function trackHand(){
 }
 function dt0(){ return 1/60; }
 
-/* 背景音乐 —— 同目录 bgm.mp3，72.5 BPM 三拍子，首次交互后淡入循环 */
-const Music={on:false,el:null,ctx:null,an:null,data:null,slow:0,userOff:false,
+/* 背景音乐 —— 同目录内嵌八音盒配乐，72.5 BPM 三拍子，首次交互后淡入循环；开关选择存本地 */
+const MUSIC_KEY='xmas:music:v1';
+const Music={on:false,el:null,ctx:null,an:null,data:null,slow:0,userOff:(()=>{ try{ return localStorage.getItem(MUSIC_KEY)==='off'; }catch(e){ return false; } })(),
   setUI(){ $('#bMusic').classList.toggle('act',this.on); },
   init(){
     if(this.el) return;
@@ -1542,7 +1564,8 @@ const Music={on:false,el:null,ctx:null,an:null,data:null,slow:0,userOff:false,
     const pr=this.el.play(); this.on=true; this.setUI(); this.fade(.85,1200);
     if(pr&&pr.catch) pr.catch(()=>{ this.on=false; this.setUI(); }); },
   stop(){ this.on=false; this.setUI(); if(this.el) this.fade(0,500,()=>this.el.pause()); },
-  toggle(){ if(this.on){ this.userOff=true; this.stop(); } else { this.userOff=false; this.start(); } },
+  toggle(){ if(this.on){ this.userOff=true; this.stop(); } else { this.userOff=false; this.start(); }
+    try{ localStorage.setItem(MUSIC_KEY,this.userOff?'off':'on'); }catch(e){} },
   pulse(){ if(!this.an) return Math.max(0,Math.sin(time*TAU/1.3))**8;
     this.an.getByteFrequencyData(this.data); let e=0; for(let i=1;i<10;i++) e+=this.data[i]; e/=9*255;
     this.slow+=(e-this.slow)*.05; return clamp((e-this.slow)*5,0,1); }
