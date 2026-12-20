@@ -687,7 +687,7 @@ function addPhoto(img, keep=true){
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   const k=items.filter(o=>o.type===0).length, h=.2+((k*.37)%1)*.5, a=k*2.4+R(), r=surfR(h)*1.08;
-  items.push({type:0,tex,tree:[Math.cos(a)*r,TREE_HEIGHT*h+.2,Math.sin(a)*r],scat:scatterPt(),sizeT:1.08,sizeS:2.4,frame:FRAME_COLORS[(R()*FRAME_COLORS.length)|0],rot:(R()-.5)*.35,sd:R()*.5,m:mixT,f:0,born:time});
+  items.push({type:0,tex,tree:[Math.cos(a)*r,TREE_HEIGHT*h+.2,Math.sin(a)*r],scat:scatterPt(),sizeT:1.38,sizeS:3.0,frame:FRAME_COLORS[(R()*FRAME_COLORS.length)|0],rot:(R()-.5)*.35,sd:R()*.5,m:mixT,f:0,born:time});
   if(keep) PhotoStore.add(c.toDataURL('image/jpeg',.86));
 }
 
